@@ -80,7 +80,17 @@ Once the optimal dual vector $v^*$ is found (for instance, via stochastic gradie
 
 We evaluate four coupling strategies---\textbf{Independent}, \textbf{MB-OT ($B=16$)}, \textbf{MB-OT ($B=128$)}, and \textbf{SD-OT}---across four 2D synthetic benchmarks of increasing geometric complexity (\texttt{Bimodal}, \texttt{8\_Gaussians}, \texttt{Two\_Moons}, and \texttt{Checkerboard}) using an empirical target set of size $N = 1024$. To assess both theoretical flow properties and practical sampling efficiency, we report the quadratic transport cost $\mathbb{E}\|X_1 - X_0\|^2$, the irreducible target variance $\mathcal{C}(\pi)$, the trajectory straightness ratio ($\text{Straightness} \ge 1$, where $1.0$ denotes perfectly linear paths), the empirical $2$-Wasserstein distance $W_2$ at low ($\text{NFE}=2$) and high ($\text{NFE}=50$) Euler steps, and the total wall-clock runtime (including dual potential precomputation for SD-OT).
 
-\paragraph{Setup.} \todo{network architecture, optimizer and learning rate, number of training steps, batch size, $\sigma_{\min}$, number of seeds (and report mean $\pm$ std).} \todo{how $\mathcal{C}(\pi)$ is estimated for MB-OT and SD-OT; exact definition of Straightness (path length over displacement); how $W_2$ is computed (number of samples, reference set: fresh samples from $q$ or the target set $Z$); solver used (Euler).} Note that the empirical $W_2$ between finite sample sets has a positive floor even for an exact generator, so minor differences across methods should be interpreted with care.
+\paragraph{Setup.} All methods share the same architecture, optimizer and training budget. The vector field $v_\theta(t, x)$ is an MLP that takes $(x, t)$ as input and has 4 linear layers (3 hidden layers of width 128 with SiLU activations). It is trained with Adam (learning rate $10^{-3}$) for 4000 steps, with $p_0 = \mathcal{N}(0, I_2)$ and $\sigma_{\min} = 10^{-4}$. The target set $Z$ consists of $N = 1024$ points sampled once from each benchmark, and all couplings use it. The training batch size is 128, except for MB-OT ($B=16$), where the batch size equals the mini-batch size. For SD-OT, the dual potentials are fitted once before training by stochastic gradient ascent (4500 iterations, 15000 noise samples per iteration), and this time is included in the total time. We use a single seed (42). 
+
+\smallskip
+\noindent We evaluate with an Euler solver and $\text{NFE} \in \{1, 2, 4, 8, 16, 50\}$, using the following metrics:
+\begin{itemize}
+    \item \textbf{Transport cost:} average of $\|x_1 - x_0\|^2$ over the training pairs of the last 400 steps.
+    \item \textbf{$\mathcal{C}(\pi)$:} estimated from 4096 pairs drawn from each coupling. For 12 uniformly spaced times $t \in [0.05, 0.95]$, we compute the mean squared deviation of each velocity $x_1 - x_0$ from the mean velocity of its $k = 25$ nearest neighbors in $x_t$-space (a local estimate of the conditional variance), and average over $t$. This estimator is biased upwards, so values around $10^{-2}$ should be read as essentially zero.
+    \item \textbf{Straightness:} ratio between the length of the learned trajectory (100 Euler steps) and the straight-line distance $\|x_1 - x_0\|$, averaged over 50 noise samples.
+    \item \textbf{$W_2$:} between 1500 generated samples and 1500 fresh samples from $q$ (not from $Z$), computed with Sinkhorn ($\varepsilon = 0.01$ on the max-normalized cost, 60 iterations).
+    \item \textbf{Time:} preprocessing (SD-OT potentials) plus training time, which includes the coupling computation.
+\end{itemize}
 
 Table~\ref{tab:benchmark_results} summarizes the quantitative metrics across all datasets and coupling regimes.
 
@@ -159,19 +169,19 @@ Conversely, introducing optimal transport couplings enables accurate sample gene
 
 \subsection{Sample Quality vs. NFE}
 
-Figure~\ref{fig:w2_curves} tracks the empirical $W_2$ distance as the number of Euler steps increases from $\text{NFE}=1$ to $\text{NFE}=50$. Across all datasets, the independent coupling requires significantly more steps to converge, whereas OT-based couplings achieve near-optimal $W_2$ within one or two steps, resulting in nearly flat error curves. At $\text{NFE}=50$, however, the independent coupling remains fully competitive---achieving the lowest $W_2$ on \texttt{Two\_Moons} and \texttt{Checkerboard}, and matching SD-OT on \texttt{Bimodal} ($0.5461$ vs.\ $0.5442$). This confirms that the primary benefit of OT couplings lies in few-step generation rather than asymptotic many-step accuracy. \todo{check this paragraph against the curves of Figure~\ref{fig:w2_curves}.}
+Figure~\ref{fig:w2_curves} tracks the empirical $W_2$ distance as the number of Euler steps increases from $\text{NFE}=1$ to $\text{NFE}=50$. Across all datasets, the independent coupling requires significantly more steps to converge, whereas OT-based couplings achieve near-optimal $W_2$ within one or two steps, resulting in nearly flat error curves. At $\text{NFE}=50$, however, the independent coupling remains fully competitive---achieving the lowest $W_2$ on \texttt{Two\_Moons} and \texttt{Checkerboard}, and matching SD-OT on \texttt{Bimodal} ($0.5461$ vs.\ $0.5442$). This confirms that the primary benefit of OT couplings lies in few-step generation rather than asymptotic many-step accuracy.
 
 An instructive failure mode appears on \texttt{Two\_Moons} and \texttt{Checkerboard}: although \textbf{SD-OT} drives $\mathcal{C}(\pi)$ down to $\approx 0.01$ and achieves near-unit straightness, its empirical $W_2$ degrades ($1.0468$ and $0.9344$) compared to \textbf{MB-OT ($B=128$)} ($0.6562$ and $0.7390$). We attribute this to two factors:
 \begin{enumerate}
     \item \textbf{Boundary discontinuities:} Across Laguerre cell boundaries, nearby noise points jump to distant targets $z^{(i)}$, rendering the optimal velocity field discontinuous and difficult for a smooth neural network to approximate on non-convex or disconnected supports.
-    \item \textbf{Dual potential mass imbalance:} Because the dual potentials $v^*$ are estimated numerically, the resulting cell masses only approximate $1/N$, causing certain target points $z^{(i)}$ to be over- or under-sampled. \todo{report the cell-mass error $N \max_i |P_i - 1/N|$ of the learned potentials to decide between both hypotheses.}
+    \item \textbf{Dual potential mass imbalance:} Because the dual potentials $v^*$ are estimated numerically, the resulting cell masses only approximate $1/N$, causing certain target points $z^{(i)}$ to be over- or under-sampled.
 \end{enumerate}
 
 A natural way to alleviate these boundary discontinuities is to replace the hard Laguerre assignment with a soft probabilistic assignment based on distance to the cell boundaries. Specifically, replacing the $\arg\min$ with a softmax over the dual scores assigns each $x_0 \sim p_0$ to $z^{(i)}$ with probability
 \begin{equation}
     w_i(x_0) = \frac{\exp\big((v_i - \|x_0 - z^{(i)}\|^2)/\varepsilon\big)}{\sum_{k=1}^N \exp\big((v_k - \|x_0 - z^{(k)}\|^2)/\varepsilon\big)},
 \end{equation}
-where the potentials $v$ are calibrated so that each target point receives uniform marginal mass $1/N$. This corresponds to entropically regularized semi-discrete OT, where $\varepsilon > 0$ interpolates smoothly between exact SD-OT ($\varepsilon \to 0$) and the independent coupling ($\varepsilon \to \infty$), yielding a smooth optimal vector field with full path support at the cost of a small nonzero $\mathcal{C}(\pi_\varepsilon)$. We leave an empirical study of this regularized variant to future work. \todo{decide whether to include an experiment varying $\varepsilon$.}
+where the potentials $v$ are calibrated so that each target point receives uniform marginal mass $1/N$. This corresponds to entropically regularized semi-discrete OT, where $\varepsilon > 0$ interpolates smoothly between exact SD-OT ($\varepsilon \to 0$) and the independent coupling ($\varepsilon \to \infty$), yielding a smooth optimal vector field with full path support at the cost of a small nonzero $\mathcal{C}(\pi_\varepsilon)$. We leave an empirical study of this regularized variant to future work. 
 
 
 \begin{figure*}[t]
