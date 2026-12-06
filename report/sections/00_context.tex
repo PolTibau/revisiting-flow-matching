@@ -1,0 +1,152 @@
+% !TEX root = ../main.tex
+\section{Context and Motivation}
+\label{sec:context}
+
+Generative modeling aims to draw samples from an unknown data distribution $q$ by transforming samples from a simple distribution $p_0$ (such as a standard Gaussian). Over the years, several methods appeared, and some of them later turned out to be particular cases of a more general framework. In this section, we give a brief tour through this evolution, ending with the method this project focuses on: \emph{Flow Matching}~\cite{lipman2023flow}.
+
+Early approaches solved this problem with different trade-offs. \emph{Generative Adversarial Networks (GANs)}~\cite{goodfellow2014generative} train a generator that creates data samples from noise $x_0 \sim p_0$, while a discriminator tries to detect whether a sample is real or fake. This game produces realistic samples in a single pass, but GANs suffer from mode collapse, unstable training, and do not provide an explicit likelihood. Other methods such as \emph{Variational Autoencoders (VAEs)}~\cite{kingma2014auto} map data into a latent space and maximize an approximate likelihood; they are stable to train and cover the data distribution better, but often produce blurry samples. This motivates returning to the core goal: directly learning a transport map from $p_0$ to $q$ with exact likelihoods.
+
+\subsection{From Normalizing Flows to Continuous Normalizing Flows}
+
+One of the most natural ways to learn this map is to parameterize a deterministic function $x_1 = f(x_0)$ and maximize the exact log-likelihood of the data. If $f$ is invertible, the change-of-variables formula gives
+\begin{equation}
+    \log p_1(x_1) = \log p_0(x_0) - \log \left| \det \frac{\partial f}{\partial x_0} \right|, \quad x_0 = f^{-1}(x_1).
+\end{equation}
+To make this tractable, \emph{Normalizing Flows (NFs)}~\cite{dinh2014nice, rezende2015variational, dinh2016density} build $f = f_K \circ \dots \circ f_1$ as a composition of bijective layers so that the inverse $f^{-1}(x_1)$ can be computed explicitly. The main drawback is that evaluating the determinant of a general $D \times D$ Jacobian matrix costs $\mathcal{O}(D^3)$ in the data dimension $D$. To reduce this cost to $\mathcal{O}(D)$, NFs force each layer to have a simple Jacobian (typically triangular, whose determinant is just the product of its diagonal), which strongly restricts the architecture and limits expressivity.
+
+These constraints were removed by \emph{Neural ODEs}~\cite{chen2018neural}, which generalize residual networks~\cite{he2016deep} to continuous time. Instead of stacking $K$ discrete layers, a neural network $v_\theta(t, x)$ predicts a velocity field, and the transport map $\phi_t$ is obtained by integrating the ordinary differential equation (ODE):
+\begin{equation}
+    \frac{d}{dt} x(t) = v_\theta\big(t, x(t)\big), \qquad x(0) = x_0 \sim p_0.
+\end{equation}
+This is very convenient for Normalizing Flows. By the Picard--Lindel\"of theorem, as long as $v_\theta(t, x)$ is Lipschitz in $x$ and continuous in $t$, trajectories never cross and the resulting flow $\phi_t$ is automatically bijective. Therefore, the network $v_\theta$ itself does not need to be invertible and can use any architecture. Moreover, passing to continuous time replaces the expensive log-determinant with a simple trace~\cite{chen2018neural}:
+\begin{equation}
+    \frac{\partial \log p_t\big(x(t)\big)}{\partial t} = -\operatorname{tr}\!\left(\frac{\partial v_\theta\big(t, x(t)\big)}{\partial x(t)}\right).
+\end{equation}
+This gave birth to \emph{Continuous Normalizing Flows (CNFs)}~\cite{chen2018neural, grathwohl2019ffjord}. However, CNFs still had a major bottleneck: even though the architecture is unrestricted, training by maximum likelihood requires integrating the ODE forward and backward at every optimization step to compute the data probability and its gradients. This simulation cost prevented classical CNFs from scaling to high-dimensional data.
+
+\subsection{Score-Based Models, Diffusion, and Their Unification}
+
+In parallel, other approaches targeted the same goal without integrating ODEs during training. \emph{Score Matching}~\cite{hyvarinen2005estimation} proposed learning the \emph{score function} $\nabla_x \log p(x)$ instead of $p(x)$, which avoids computing the normalization constant $Z$ (since $Z$ disappears when taking the gradient of $\log p$). A key result for what follows was \emph{Denoising Score Matching (DSM)}~\cite{vincent2011connection}, which proved a \emph{conditional-to-marginal equivalence}: if we add Gaussian noise to data $x_1 \sim q$, obtaining $\tilde{x} \sim p_\sigma(\cdot \mid x_1) = \mathcal{N}(x_1, \sigma^2 I)$, learning the intractable marginal score $\nabla_{\tilde{x}} \log p_\sigma(\tilde{x})$ has the exact same gradients as learning the conditional score $\nabla_{\tilde{x}} \log p_\sigma(\tilde{x} \mid x_1)$, whose closed form is known. Later work extended this idea to multiple noise scales, generating data by iteratively following the learned score from high noise down to low noise~\cite{song2019generative}.
+
+Around the same time, another independent approach appeared, inspired by statistical physics~\cite{sohldickstein2015deep}. \emph{Diffusion models} gradually destroy data $x_1 \sim q$ using a fixed sequence of small Gaussian noise steps and learn the reverse denoising steps. \emph{Denoising Diffusion Probabilistic Models (DDPM)}~\cite{ho2020denoising} achieved strong image generation results and also proved an important equivalence: training the model to predict the added noise at each step with a simple squared-error loss is equivalent to multi-scale Denoising Score Matching.
+
+These three independent directions, score-based models, diffusion models, and CNFs, converged with \emph{Score-Based Generative Modeling through SDEs}~\cite{song2021score}. Taking the number of noise steps to infinity (continuous time), Song et al.\ showed that both multi-scale score models and DDPM are discretizations of continuous-time stochastic differential equations (SDEs) that gradually turn data into noise (yielding the Variance Exploding and Variance Preserving paths discussed in Section~\ref{sec:paper}), and are trained \emph{simulation-free} via DSM. Crucially, they proved that every such diffusion SDE has an equivalent deterministic \emph{Probability Flow ODE} producing the exact same marginal densities $p_t(x)$. Because this ODE is parameterized by a neural network, it is in fact a CNF, showing \emph{a posteriori} that diffusion models were a simulation-free way to train a restricted subclass of CNFs (Figure~\ref{fig:generative_map}).
+
+\begin{figure*}[t]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+    >=Stealth,
+    box/.style={
+        rectangle, rounded corners=4pt, thick,
+        minimum width=3.45cm, minimum height=1.25cm,
+        text width=3.25cm, align=center, font=\footnotesize,
+        execute at begin node={\hyphenpenalty=10000 \exhyphenpenalty=10000}
+    },
+    flowbox/.style={box, draw=blue!70!black, fill=blue!8},
+    scorebox/.style={box, draw=orange!80!black, fill=orange!9},
+    diffbox/.style={box, draw=purple!70!black, fill=purple!8},
+    unifbox/.style={box, draw=teal!75!black, fill=teal!10},
+    fmbox/.style={box, draw=teal!85!black, fill=teal!20, very thick, minimum height=1.60cm},
+    arr/.style={->, thick, black!78, shorten >=2pt, shorten <=2pt},
+    darr/.style={<->, thick, dashed, black!65, shorten >=2pt, shorten <=2pt},
+    lbl/.style={font=\scriptsize, text=black!82, align=center}
+]
+
+% --- Timeline axis ---
+\draw[->, gray!55, thick] (-1.9, -3.85) -- (19.9, -3.85) node[right, font=\scriptsize, gray!75!black] {Time};
+\foreach \x/\yr in {0/2005--2016, 6.1/2018--2020, 11.8/2021, 17.8/2022--2023} {
+    \draw[gray!55, thick] (\x, -3.77) -- (\x, -3.93);
+    \node[font=\scriptsize, gray!75!black] at (\x, -4.18) {\yr};
+}
+
+% --- Column 1: Three independent roots ---
+\node[flowbox] (nf) at (0, 2.65) {%
+    \textbf{Normalizing Flows}\\[2pt]
+    {\scriptsize Discrete bijective layers}\\
+    {\scriptsize Exact $\log p$ via $\det J$}
+};
+
+\node[scorebox] (sm) at (0, 0.0) {%
+    \textbf{Score Matching \& DSM}\\[2pt]
+    {\scriptsize Learn $\nabla_x \log p$ (no $Z$)}\\
+    {\scriptsize Cond.\ $\equiv$ marginal grad.}
+};
+
+\node[diffbox] (diff) at (0, -2.65) {%
+    \textbf{Diffusion Models}\\[2pt]
+    {\scriptsize Fixed Gaussian noise steps}\\
+    {\scriptsize Learned reverse steps}
+};
+
+% --- Column 2: Scaling up ---
+\node[flowbox] (cnf) at (6.1, 2.65) {%
+    \textbf{CNFs (Neural ODEs)}\\[2pt]
+    {\scriptsize $dx/dt = v_\theta(t, x)$, free arch.}\\
+    {\scriptsize \emph{Needs ODE simulation}}
+};
+
+\node[scorebox] (smld) at (6.1, 0.0) {%
+    \textbf{Multi-Scale Score}\\[2pt]
+    {\scriptsize DSM across noise scales}\\
+    {\scriptsize Iterative score sampling}
+};
+
+\node[diffbox] (ddpm) at (6.1, -2.65) {%
+    \textbf{DDPM}\\[2pt]
+    {\scriptsize Noise-prediction loss}\\
+    {\scriptsize High-quality generation}
+};
+
+% --- Column 3: Continuous unification (Song et al. 2021) ---
+\node[unifbox] (sde) at (11.8, -1.40) {%
+    \textbf{Score SDEs}\\[2pt]
+    {\scriptsize Continuous noise (VE/VP)}\\
+    {\scriptsize \emph{Simulation-free} via DSM}
+};
+
+\node[unifbox] (pfo) at (11.8, 0.95) {%
+    \textbf{Probability Flow ODE}\\[2pt]
+    {\scriptsize Deterministic ODE}\\
+    {\scriptsize Same marginals $p_t$}
+};
+
+% --- Column 4: Flow Matching ---
+\node[fmbox] (fm) at (17.8, 1.90) {%
+    \textbf{Flow Matching}\\[2pt]
+    {\scriptsize \emph{Simulation-free} CNF}\\
+    {\scriptsize Direct regression on $v_\theta$}\\
+    {\scriptsize Straight OT paths (no SDE)}
+};
+
+% --- Column 1 -> Column 2 ---
+\draw[arr] (nf) -- node[lbl, above, yshift=2pt] {continuous time} node[lbl, below, yshift=-2pt] {$\log|\det J| \to -\operatorname{tr} J$} (cnf);
+\draw[arr] (sm) -- node[lbl, above, yshift=2pt] {multiple} node[lbl, below, yshift=-2pt] {noise scales} (smld);
+\draw[arr] (diff) -- node[lbl, above, yshift=2pt] {noise-prediction} node[lbl, below, yshift=-2pt] {loss} (ddpm);
+
+% --- Merge 1: DDPM <-> Multi-Scale Score ---
+\draw[darr] (smld) -- node[lbl, right, xshift=3pt] {equiv.\ loss\\(noise pred.\ $\equiv$ DSM)} (ddpm);
+
+% --- Merge 2: Multi-Scale Score + DDPM -> Score SDEs ---
+\draw[arr] (smld.east) -- node[lbl, above, sloped, yshift=1pt] {$N \to \infty$ (VE SDE)} (sde.north west);
+\draw[arr] (ddpm.east) -- node[lbl, below, sloped, yshift=-1pt] {$N \to \infty$ (VP SDE)} (sde.south west);
+
+% --- Merge 3: Score SDEs -> Probability Flow ODE -> CNF ---
+\draw[arr] (sde) -- node[lbl, right, xshift=3pt] {same marginals $p_t$} (pfo);
+\draw[darr, teal!80!black] (cnf.south east) -- node[lbl, above, sloped, yshift=1pt, text=teal!80!black] {restricted} node[lbl, below, sloped, yshift=-1pt, text=teal!80!black] {subclass of CNF} (pfo.north west);
+
+% --- Merge 4: Into Flow Matching ---
+\draw[arr, blue!75!black] (cnf.east) to[out=8, in=168] node[lbl, above, yshift=2pt, text=blue!75!black] {general deterministic CNF} (fm.north west);
+\draw[arr, teal!80!black] (pfo.east) to[out=0, in=200] node[lbl, below, yshift=-4pt, pos=0.52, text=teal!80!black] {keep cond.-marg.\ trick\\drop SDEs \& score} (fm.south west);
+
+\end{tikzpicture}%
+}
+\caption{Genealogy and convergence of generative modeling paradigms toward Flow Matching.}
+\label{fig:generative_map}
+\end{figure*}
+
+\subsection{Positioning of Flow Matching}
+
+With all these pieces connected, a natural question followed: if diffusion models already train a subclass of CNFs without simulating ODEs during training, why keep the diffusion SDEs and the score? To avoid simulating the forward SDE step by step during training, diffusion models need a closed-form formula to jump directly from a clean sample $x_1$ to its noisy version $x_t$ at any time $t$. This restricts them to simple linear noise processes (such as VE and VP) whose trajectories are curved, making training slow and requiring many sampling steps or specialized samplers~\cite{DBLP:journals/corr/abs-2010-02502}.
+
+\emph{Flow Matching}~\cite{lipman2023flow} combines the freedom and determinism of CNFs with the \emph{simulation-free} training of diffusion models. By applying the same conditional-to-marginal equivalence directly to the velocity field of a CNF instead of a score function, it drops the SDEs altogether and allows much simpler probability paths, in particular conditional Optimal Transport paths with straight trajectories. This idea was so natural that two other works reached closely related methods at almost the same time: \emph{Rectified Flow}~\cite{liu2022flowstraightfastlearning} and \emph{Stochastic Interpolants}~\cite{albergo2025stochasticinterpolantsunifyingframework}. In the rest of this report, we focus on the Flow Matching framework of Lipman et al.~\cite{lipman2023flow}, studying its theory, extensions, and limitations.
