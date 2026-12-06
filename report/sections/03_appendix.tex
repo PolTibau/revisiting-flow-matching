@@ -63,7 +63,7 @@ A natural idea is to fix $v = (v_1, \dots, v_N)$ and solve for the optimal funct
 \begin{equation}
     f_v(x) = \min_{1 \le i \le N} \big\{ c(x, z^{(i)}) - v_i \big\},
 \end{equation}
-which yields the largest feasible function $f$ satisfying $f(x) + v_i \le c(x, z^{(i)})$ $\forall i$. Substituting $f$ by $f_v$, we obtain an unconstrained finite-dimensional optimization problem:
+which yields the largest feasible function $f$ satisfying $f(x) + v_i \le c(x, z^{(i)})$ $\forall i$. Substituting $f$ by $f_v$, we obtain an unconstrained finite-dimensional optimisation problem:
 \begin{multline}
     \mathcal{L}_c(\alpha, \beta) = \\
         \max_{v = (v_1, \dots, v_N)} \bigl\{ \int f_v(x) \, d\alpha(x) + \frac{1}{N} \sum_{i = 1}^N v_i \bigr\} \\
@@ -84,19 +84,19 @@ Once the optimal dual vector $v^*$ is found (for instance, via stochastic gradie
 
 We evaluate four coupling strategies---\textbf{Independent}, \textbf{MB-OT ($B=16$)}, \textbf{MB-OT ($B=128$)}, and \textbf{SD-OT}---across four 2D synthetic benchmarks of increasing geometric complexity (\texttt{Bimodal}, \texttt{8\_Gaussians}, \texttt{Two\_Moons}, and \texttt{Checkerboard}) using an empirical target set of size $N = 1024$. To assess both theoretical flow properties and practical sampling efficiency, we report the quadratic transport cost $\mathbb{E}\|X_1 - X_0\|^2$, the irreducible target variance $\mathcal{C}(\pi)$, the trajectory straightness ratio ($\text{Straightness} \ge 1$, where $1.0$ denotes perfectly linear paths), the empirical $2$-Wasserstein distance $W_2$ at low ($\text{NFE}=2$) and high ($\text{NFE}=50$) Euler steps, and the total wall-clock runtime (including dual potential precomputation for SD-OT).
 
-\paragraph{Setup.} All methods share the same architecture, optimizer and training budget. The vector field $v_\theta(t, x)$ is an MLP that takes $(x, t)$ as input and has 4 linear layers (3 hidden layers of width 128 with SiLU activations). It is trained with Adam (learning rate $10^{-3}$) for 4000 steps, with $p_0 = \mathcal{N}(0, I_2)$ and $\sigma_{\min} = 10^{-4}$. The target set $Z$ consists of $N = 1024$ points sampled once from each benchmark, and all couplings use it. The training batch size is 128, except for MB-OT ($B=16$), where the batch size equals the mini-batch size. For SD-OT, the dual potentials are fitted once before training by stochastic gradient ascent (4500 iterations, 15000 noise samples per iteration), and this time is included in the total time. We use a single seed (42). 
+\paragraph{Setup.} All methods share the same architecture, optimiser and training budget. The vector field $v_\theta(t, x)$ is an MLP that takes $(x, t)$ as input and has 4 linear layers (3 hidden layers of width 128 with SiLU activations). It is trained with Adam (learning rate $10^{-3}$) for 4000 steps, with $p_0 = \mathcal{N}(0, I_2)$ and $\sigma_{\min} = 10^{-4}$. The target set $Z$ consists of $N = 1024$ points sampled once from each benchmark, and all couplings use it. The training batch size is 128, except for MB-OT ($B=16$), where the batch size equals the mini-batch size. For SD-OT, the dual potentials are fitted once before training by stochastic gradient ascent (4500 iterations, 15000 noise samples per iteration), and this time is included in the total time. We use a single seed (42). 
 
 \smallskip
 \noindent We evaluate with an Euler solver and $\text{NFE} \in \{1, 2, 4, 8, 16, 50\}$, using the following metrics:
 \begin{itemize}
     \item \textbf{Transport cost:} average of $\|x_1 - x_0\|^2$ over the training pairs of the last 400 steps.
-    \item \textbf{$\mathcal{C}(\pi)$:} estimated from 4096 pairs drawn from each coupling. For 12 uniformly spaced times $t \in [0.05, 0.95]$, we compute the mean squared deviation of each velocity $x_1 - x_0$ from the mean velocity of its $k = 25$ nearest neighbors in $x_t$-space (a local estimate of the conditional variance), and average over $t$. This estimator is biased upwards, so values around $10^{-2}$ should be read as essentially zero.
-    \item \textbf{Straightness:} ratio between the length of the learned trajectory (100 Euler steps) and the straight-line distance $\|x_1 - x_0\|$, averaged over 50 noise samples.
-    \item \textbf{$W_2$:} between 1500 generated samples and 1500 fresh samples from $q$ (not from $Z$), computed with Sinkhorn ($\varepsilon = 0.01$ on the max-normalized cost, 60 iterations).
+    \item \textbf{$\mathcal{C}(\pi)$:} estimated from 4096 pairs drawn from each coupling. For 12 uniformly spaced times $t \in [0.05, 0.95]$, we compute the mean squared deviation of each velocity $x_1 - x_0$ from the mean velocity of its $k = 25$ nearest neighbours in $x_t$-space (a local estimate of the conditional variance), and average over $t$. This estimator is biased upwards, so values around $10^{-2}$ should be read as essentially zero.
+    \item \textbf{Straightness:} ratio between the length of the learnt trajectory (100 Euler steps) and the straight-line distance $\|x_1 - x_0\|$, averaged over 50 noise samples.
+    \item \textbf{$W_2$:} between 1500 generated samples and 1500 fresh samples from $q$ (not from $Z$), computed with Sinkhorn ($\varepsilon = 0.01$ on the max-normalised cost, 60 iterations).
     \item \textbf{Time:} preprocessing (SD-OT potentials) plus training time, which includes the coupling computation.
 \end{itemize}
 
-Table~\ref{tab:benchmark_results} summarizes the quantitative metrics across all datasets and coupling regimes.
+Table~\ref{tab:benchmark_results} summarises the quantitative metrics across all datasets and coupling regimes.
 
 \begin{table*}[t]
 \centering
@@ -138,9 +138,9 @@ Table~\ref{tab:benchmark_results} summarizes the quantitative metrics across all
 
 \subsection{Trajectory Straightness and Few-Step Generation ($\text{NFE}=2$)}
 
-Figure~\ref{fig:nfe2_qualitative} illustrates the generated samples and learned ODE trajectories under two Euler steps ($\text{NFE}=2$). Under the \textbf{Independent} coupling, two steps are insufficient to recover the target support, and the sampled trajectories (red curves) exhibit pronounced curvature due to velocity averaging across intersecting paths.
+Figure~\ref{fig:nfe2_qualitative} illustrates the generated samples and learnt ODE trajectories under two Euler steps ($\text{NFE}=2$). Under the \textbf{Independent} coupling, two steps are insufficient to recover the target support, and the sampled trajectories (red curves) exhibit pronounced curvature due to velocity averaging across intersecting paths.
 
-{\sloppy Conversely, introducing optimal transport couplings enables accurate sample generation in just two Euler steps, yielding nearly linear trajectories in the mini-batch regimes (Straightness $\approx 1.0005$--$1.0180$) and almost perfectly straight paths under SD-OT ($\approx 1.0003$--$1.0037$). The notable exception in sample quality is SD-OT on \texttt{Two\_Moons} and \texttt{Checkerboard}, which we analyze next.\par}
+{\sloppy Conversely, introducing optimal transport couplings enables accurate sample generation in just two Euler steps, yielding nearly linear trajectories in the mini-batch regimes (Straightness $\approx 1.0005$--$1.0180$) and almost perfectly straight paths under SD-OT ($\approx 1.0003$--$1.0037$). The notable exception in sample quality is SD-OT on \texttt{Two\_Moons} and \texttt{Checkerboard}, which we analyse next.\par}
 
 \begin{figure*}[t]
     \centering
@@ -167,7 +167,7 @@ Figure~\ref{fig:nfe2_qualitative} illustrates the generated samples and learned 
         \includegraphics[width=0.96\textwidth]{sections/images/checkerboard_N1024_nfe2.pdf}
         \caption{\texttt{Checkerboard}}
     \end{subfigure}
-    \caption{Qualitative comparison at $\text{NFE}=2$ across all four benchmarks ($N=1024$). Black dots denote the empirical target set $Z$, blue dots indicate generated samples after two Euler steps, and red curves trace learned ODE trajectories.}
+    \caption{Qualitative comparison at $\text{NFE}=2$ across all four benchmarks ($N=1024$). Black dots denote the empirical target set $Z$, blue dots indicate generated samples after two Euler steps, and red curves trace learnt ODE trajectories.}
     \label{fig:nfe2_qualitative}
 \end{figure*}
 
@@ -185,7 +185,7 @@ A natural way to alleviate these boundary discontinuities is to replace the hard
 \begin{equation}
     w_i(x_0) = \frac{\exp\big((v_i - \|x_0 - z^{(i)}\|^2)/\varepsilon\big)}{\sum_{k=1}^N \exp\big((v_k - \|x_0 - z^{(k)}\|^2)/\varepsilon\big)},
 \end{equation}
-where the potentials $v$ are calibrated so that each target point receives uniform marginal mass $1/N$. This corresponds to entropically regularized semi-discrete OT, where $\varepsilon > 0$ interpolates smoothly between exact SD-OT ($\varepsilon \to 0$) and the independent coupling ($\varepsilon \to \infty$), yielding a smooth optimal vector field with full path support at the cost of a small nonzero $\mathcal{C}(\pi_\varepsilon)$. We leave an empirical study of this regularized variant to future work. 
+where the potentials $v$ are calibrated so that each target point receives uniform marginal mass $1/N$. This corresponds to entropically regularised semi-discrete OT, where $\varepsilon > 0$ interpolates smoothly between exact SD-OT ($\varepsilon \to 0$) and the independent coupling ($\varepsilon \to \infty$), yielding a smooth optimal vector field with full path support at the cost of a small nonzero $\mathcal{C}(\pi_\varepsilon)$. We leave an empirical study of this regularised variant to future work. 
 
 
 \begin{figure*}[t]
@@ -219,7 +219,7 @@ where the potentials $v$ are calibrated so that each target point receives unifo
     \label{fig:w2_curves}
 \end{figure*}
 
-Overall, \textbf{MB-OT ($B=128$)} offers the best practical trade-off: it reduces $\mathcal{C}(\pi)$ from $[3.43, 5.88]$ down to $\approx 0.14\text{--}0.19$, runs in under $10\,\text{s}$ ($20\times$ faster than SD-OT), preserves uniform target marginals by construction without dual optimization instability, and delivers strong two-step sample quality across all four geometries. Even a modest batch size (\textbf{MB-OT ($B=16$)}) already captures most of the straightness gains over independent Flow Matching.
+Overall, \textbf{MB-OT ($B=128$)} offers the best practical trade-off: it reduces $\mathcal{C}(\pi)$ from $[3.43, 5.88]$ down to $\approx 0.14\text{--}0.19$, runs in under $10\,\text{s}$ ($20\times$ faster than SD-OT), preserves uniform target marginals by construction without dual optimisation instability, and delivers strong two-step sample quality across all four geometries. Even a modest batch size (\textbf{MB-OT ($B=16$)}) already captures most of the straightness gains over independent Flow Matching.
 
 \section{Proofs for Section~\ref{sec:distributions}}
 \label{app:proofs}
@@ -323,18 +323,18 @@ compression.
 \label{app:moments_loss}
 
 \paragraph{Why the moments of $\ell$ matter.} At each training step,
-$t \sim \mathcal{U}[0,1]$, $X_0$ and $Z$ are drawn independently, and the
+$t \sim \mathcal{U}(0,1)$, $X_0$ and $Z$ are drawn independently, and the
 mini-batch loss $\hat L = \frac1B \sum_{i=1}^B \ell_i$ has mean
 $\mathbb{E}[\ell]$ and variance $\mathrm{Var}(\ell)/B$. If
 $\mathbb{E}[\ell] = \infty$ the mini-batch average does not converge, and if
 $\mathrm{Var}(\ell) = \infty$ its fluctuations are unbounded whatever the batch
 size.
 
-\paragraph{Preliminary bounds.} We assume that $x \mapsto v_\theta(x,t)$ is
+\paragraph{Preliminary bounds.} We assume that $x \mapsto v_\theta(t,x)$ is
 $K$-Lipschitz for every $t$, which holds for an MLP with Lipschitz
 activations~\cite{virmaux2018lipschitz}, and we write
-$a = \max_t \|v_\theta(0,t)\|$. Then
-$\|v_\theta(x,t)\| \le \|v_\theta(0,t)\| + K\|x\| \le a + K\|x\|$, so the network
+$a = \max_t \|v_\theta(t,0)\|$. Then
+$\|v_\theta(t,x)\| \le \|v_\theta(t,0)\| + K\|x\| \le a + K\|x\|$, so the network
 grows at most linearly, although it is not bounded. By the triangle inequality
 and $\|Z\| \le R$ we also have
 \begin{equation*}
@@ -350,7 +350,7 @@ $\mathbb{E}[\ell^2]$, which is finite exactly when $\mathrm{Var}(\ell)$ is.
 \paragraph{Moments of the source make the loss finite.} By the triangle
 inequality and the bounds above,
 \begin{equation*}
-    \sqrt{\ell} \le \|v_\theta(X_t,t)\| + \|Y_t\|
+    \sqrt{\ell} \le \|v_\theta(t,X_t)\| + \|Y_t\|
     \le (1+K)\|X_0\| + b ,
     \qquad b = a + (1+K)R .
 \end{equation*}
@@ -362,7 +362,7 @@ finite when $\mathbb{E}\|X_0\|^p < \infty$.
 \paragraph{Without moments the loss is infinite.} By the reverse triangle
 inequality $\|\alpha - \beta\| \ge \|\alpha\| - \|\beta\|$ and the bounds above,
 \begin{align*}
-    \sqrt{\ell} &\ge \|Y_t\| - \|v_\theta(X_t,t)\| \\
+    \sqrt{\ell} &\ge \|Y_t\| - \|v_\theta(t,X_t)\| \\
     &\ge \big(\|X_0\| - R\big) - \big(a + K(1-t)\|X_0\| + KR\big) \\
     &= \big(1 - K(1-t)\big)\|X_0\| - c ,
 \end{align*}

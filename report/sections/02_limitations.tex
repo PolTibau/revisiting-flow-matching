@@ -6,7 +6,7 @@
 \subsection{How can we efficiently couple noise with data?}
 \label{sec:preprocessing}
 
-Although the CFM loss is computed over individual conditional paths $X_1 - X_0$, its minimizer is the marginal vector field $u_t(x) = \mathbb{E}_{(X_0, X_1)\sim\pi}[X_1 - X_0 \mid X_t = x]$, with $X_t = \phi_t(X_0, X_1)$. When $\pi$ is an independent coupling, trajectories heading toward different data points $z^{(i)} \neq z^{(j)}$ still intersect across the space, forcing $u_t(x)$ to average conflicting directions and producing curved marginal paths that require many ODE steps at inference. To straighten $u_t(x)$ and enable accurate generation with very few function evaluations (NFE), we must design a better coupling $\pi(x_0, x_1)$ between noise samples $x_0 \sim p_0 = \mathcal{N}(0, I_n)$ and smoothed targets $x_1 \sim p_1$, where $p_1(x_1) = \int \mathcal{N}(x_1 \mid z, \sigma_{\min}^2 I_n)\,q(z)\,dz$ (or $p_1 = \frac{1}{N}\sum_{i=1}^N \mathcal{N}(z^{(i)}, \sigma_{\min}^2 I_n)$ for a discrete dataset $\{z^{(i)}\}_{i=1}^N$).
+Although the CFM loss is computed over individual conditional paths $X_1 - X_0$, its minimiser is the marginal vector field $u_t(x) = \mathbb{E}_{(X_0, X_1)\sim\pi}[X_1 - X_0 \mid X_t = x]$, with $X_t = \phi_t(X_0, X_1)$. When $\pi$ is an independent coupling, trajectories heading towards different data points $z^{(i)} \neq z^{(j)}$ still intersect across the space, forcing $u_t(x)$ to average conflicting directions and producing curved marginal paths that require many ODE steps at inference. To straighten $u_t(x)$ and enable accurate generation with very few function evaluations (NFE), we must design a better coupling $\pi(x_0, x_1)$ between noise samples $x_0 \sim p_0 = \mathcal{N}(0, I_n)$ and smoothed targets $x_1 \sim p_1$, where $p_1(x_1) = \int \mathcal{N}(x_1 \mid z, \sigma_{\min}^2 I_n)\,q(z)\,dz$ (or $p_1 = \frac{1}{N}\sum_{i=1}^N \mathcal{N}(z^{(i)}, \sigma_{\min}^2 I_n)$ for a discrete dataset $\{z^{(i)}\}_{i=1}^N$).
 
 \textbf{Independent coupling}
 
@@ -70,7 +70,7 @@ where each cell $V_j$ has the noise points associated to $z_j$, and carries prob
 
     % --- DERECHA: Distribución de datos p_data ---
     \draw[fill=gray!6, draw=gray!50, thick, dashed] (7.6, 0) ellipse (2.25cm and 2.55cm);
-    \node[font=\small] at (7.6, -2.9) {Data distribution ($z \sim p_{\text{data}}$)};
+    \node[font=\small] at (7.6, -2.9) {Data distribution ($z \sim q$)};
 
     % --- 5 Puntos z^(i) y sus bolas N(z^(i), \sigma_{min}^2 I_n) ---
     \coordinate (z1) at (6.75,  1.55);
@@ -134,7 +134,7 @@ where each cell $V_j$ has the noise points associated to $z_j$, and carries prob
 
     \end{tikzpicture}%
     }
-    \caption{Semi-discrete OT coupling. Each noise sample $x_0 \in V_i$ is assigned to its corresponding data center $z^{(i)}$ and paired with a perturbed target $x_1 \sim \mathcal{N}(z^{(i)}, \sigma_{\min}^2 I_n)$, preventing crossings across distinct targets.}
+    \caption{Semi-discrete OT coupling. Each noise sample $x_0 \in V_i$ is assigned to its corresponding data centre $z^{(i)}$ and paired with a perturbed target $x_1 \sim \mathcal{N}(z^{(i)}, \sigma_{\min}^2 I_n)$, preventing crossings across distinct targets.}
     \label{fig:semidiscrete_coupling}
 \end{figure}
 
@@ -145,7 +145,7 @@ During training, we sample $x_0 \sim p_0$, identify its cell $V_i$, and draw $x_
 
 \paragraph{Positive aspects:} This is the globally optimal assignment. It eliminates trajectory crossings \textbf{both conditionally and marginally} as $\sigma_{\min} \to 0$, driving $\mathcal{C}(\pi_{\text{SD-OT}}) \to 0$ so that $u_t(x) = X_1 - X_0$ along straight paths (with only residual crossings near $t=1$), enabling fast few-step inference.
 
-\paragraph{Negative aspects:} Optimizing $N$ dual variables and performing an $\mathcal{O}(N \cdot n)$ nearest-cell search at every step is costly for large $N$ and high dimensions. Furthermore, numerical dual optimization yields only approximate cell masses ($\approx 1/N$), biasing the data marginal, while the optimal field is discontinuous across Laguerre boundaries 
+\paragraph{Negative aspects:} Optimising $N$ dual variables and performing an $\mathcal{O}(N \cdot n)$ nearest-cell search at every step is costly for large $N$ and high dimensions. Furthermore, numerical dual optimisation yields only approximate cell masses ($\approx 1/N$), biasing the data marginal, while the optimal field is discontinuous across Laguerre boundaries 
 
 \textit{and leaves empty gaps in the marginal path (e.g., $(tz^{(1)}, tz^{(2)})$ in 1D for $N=2$), which a smooth neural network cannot represent exactly.}
 
@@ -159,7 +159,7 @@ using the Hungarian algorithm in $\mathcal{O}(B^3)$ time (or Sinkhorn in $\mathc
 
 \paragraph{Positive aspects:} Accounting for batch-level geometry lowers regression target variance, reduces gradient noise, and yields much straighter flows than independent coupling. Moreover, it is done without precomputing global potentials, so it is more time efficient.
 
-\paragraph{Negative aspects:} Enforcing a one-to-one permutation within each batch deviates from the global OT plan: if multiple batch noise samples fall into the same global Laguerre cell, mini-batch OT forces them toward distinct data points, reintroducing some crossings across batches. This approximation error shrinks as $B$ increases (at higher per-step cost) and reduces to independent coupling when $B=1$.
+\paragraph{Negative aspects:} Enforcing a one-to-one permutation within each batch deviates from the global OT plan: if multiple batch noise samples fall into the same global Laguerre cell, mini-batch OT forces them towards distinct data points, reintroducing some crossings across batches. This approximation error shrinks as $B$ increases (at higher per-step cost) and reduces to independent coupling when $B=1$.
 
 
 \begin{figure}[t]
@@ -179,7 +179,7 @@ using the Hungarian algorithm in $\mathcal{O}(B^3)$ time (or Sinkhorn in $\mathc
 
 % --- DERECHA: Distribución de datos p_data ---
 \draw[fill=gray!6, draw=gray!50, thick, dashed] (4.65, 0) ellipse (1.75cm and 2.15cm);
-\node[font=\footnotesize, align=center] at (4.65, -2.55) {Mini-batch data\\($z^{(i)} \sim p_{\text{data}}$)};
+\node[font=\footnotesize, align=center] at (4.65, -2.55) {Mini-batch data\\($z^{(i)} \sim q$)};
 
 % --- 6 Puntos de ruido x_0^(1..6) ordenados de arriba hacia abajo ---
 \coordinate (x1) at (-0.15,  1.05);
@@ -245,27 +245,25 @@ using the Hungarian algorithm in $\mathcal{O}(B^3)$ time (or Sinkhorn in $\mathc
 
 \end{tikzpicture}%
 }
-\caption{Mini-batch OT coupling ($B=6$). Ordered noise samples $x_0^{(1)}, \dots, x_0^{(6)} \sim \mathcal{N}(0, I_n)$ and randomly indexed data samples $z^{(1)}, \dots, z^{(6)} \sim p_{\text{data}}$ are drawn independently in a batch. Solving the discrete optimal assignment pairs each $x_0^{(k)}$ with the nearest Gaussian neighborhood $\mathcal{N}(z^{(i)}, \sigma_{\min}^2 I_n)$, disentangling trajectories within the batch.}
+\caption{Mini-batch OT coupling ($B=6$). Ordered noise samples $x_0^{(1)}, \dots, x_0^{(6)} \sim \mathcal{N}(0, I_n)$ and randomly indexed data samples $z^{(1)}, \dots, z^{(6)} \sim q$ are drawn independently in a batch. Solving the discrete optimal assignment pairs each $x_0^{(k)}$ with the nearest Gaussian neighbourhood $\mathcal{N}(z^{(i)}, \sigma_{\min}^2 I_n)$, disentangling trajectories within the batch.}
 \label{fig:minibatch_ot_coupling}
 \end{figure}
 
 \subsection{Starting From Elsewhere: Beyond the Gaussian Source}
 \label{sec:distributions}
 
-All the work in the paper is built on a fixed source, the standard Gaussian $p_0 = \mathcal{N}(0, I_n)$. The later Flow Matching guide~\cite{lipman2024guide} already presented the framework with an arbitrary source, although noting that it is typically Gaussian. Therefore, we ask how restrictive this choice is, and how far we can depart from it before the model underperforms noticeably. To carry out this study, we follow the probability path along $t \in [0,1]$. We conclude that at the beginning of the path the source turns out to be irrelevant, whereas most of its effects appear at the end, as $t \to 1$. To simplify the study, we only consider location-scale families in 2D, which fits with the paper's construction and allows a natural comparison. Thus, we focus on how differences in tail heaviness affect the model, considering Gaussian, Laplace, Student's $t_\nu$ and Cauchy sources applied coordinatewise and rescaled to the same interquartile range.
+All the work in the paper is built on a fixed source, the standard Gaussian $p_0 = \mathcal{N}(0, I_n)$. The later Flow Matching guide~\cite{lipman2024guide} already presented the framework with an arbitrary source, although noting that it is typically Gaussian. Therefore, we ask how restrictive this choice is, and how far we can depart from it before the model underperforms noticeably. To carry out this study, we follow the probability path along $t \in [0,1]$. We conclude that at the beginning of the path the source turns out to be irrelevant, whereas most of its effects appear at the end, as $t \to 1$. To simplify the study, we only consider \emph{location-scale families} in 2D, which fits with the paper's construction and allows a natural comparison. Thus, we focus on how differences in tail heaviness affect the model, considering Gaussian, Laplace, Student's $t_\nu$ and Cauchy sources applied coordinatewise and rescaled to the same interquartile range (IQR).
 
 Throughout this section we take $\sigma_{\min} \to 0$, so the conditional flow of Section~\ref{sec:paper} becomes $X_t = (1-t)X_0 + tZ$, with $X_0 \sim p_0$ and $Z \sim q$ independent. The regression target of the CFM loss is then the velocity $Y_t = Z - X_0$, and the marginal field is $u_t(x) = \mathbb{E}[Y_t \mid X_t = x]$. We assume that the data are bounded, $\|Z\| \le R$, which holds for images, whose pixels lie in a fixed range, and approximately for the Gaussian mixtures of our experiments, which have negligible mass outside a ball.
 
 \subsubsection{Why tails matter}
 Suppose that we want the model to put more weight on events far from the mode. Gaussian and Laplace tails decay exponentially, while Student's $t_\nu$ and Cauchy tails decay polynomially. This difference directly affects the existence of moments for the distributions:
-
 \begin{equation}
     \mathbb{E}\|X\|^p = \int_0^\infty p\, r^{p-1}\, \mathbb{P}(\|X\| > r)\, dr.
     \label{eq:moments_tail}
 \end{equation}
-
-Since a polynomial tail $\mathbb{P}(\|X\| > r) \sim r^{-\nu}$ gives an integrand of order $r^{p-1-\nu}$, it is integrable at infinity iff $p < \nu$. Hence, Gaussian and Laplace have all moments finite. Conversely, Student's $t_\nu$ has finite moments only up to order $\nu$, and Cauchy, being equivalent to $t_1$, does not even have a finite mean. From now on, we call $\nu$ the tail index. Table~\ref{tab:tails} shows how different these tails are in practice. We note that almost $1\%$ of Cauchy samples lie beyond $50$, while the data lie within
-$\|Z\| \lesssim 3$.
+Since a polynomial tail $\mathbb{P}(\|X\| > r) \sim r^{-\nu}$ gives an integrand of order $r^{p-1-\nu}$, it is integrable at infinity iff $p < \nu$. Hence, Gaussian and Laplace have all moments finite. Conversely, Student's $t_\nu$ has finite moments only up to order $\nu$, and Cauchy, being equivalent to $t_1$, does not even have a finite mean. From now on, we call $\nu$ the \emph{tail index}. Table~\ref{tab:tails} shows how different these tails are in practice. We note that almost $1\%$ of Cauchy samples lie beyond $50$, while the data lie within
+$\|Z\| \lesssim 4$.
 
 \begin{table}[h]
 \centering
@@ -284,9 +282,9 @@ Tail index $\nu$ & $\infty$ & $\infty$ & $5$ & $3$ & $1$ \\
 \end{tabular}
 \end{table}
 
-We will show how this directly affects the model. On the one hand, in training, the losses compared in Theorem~2 of the paper are finite only if $\mathbb{E}\|X_0\|^2 < \infty$, and their mini-batch estimates have finite variance only if $\mathbb{E}\|X_0\|^4 < \infty$ (see Appendix~\ref{app:moments_loss}). Laplace and $t_\nu$ with $\nu > 2$ satisfy the first condition, while Cauchy does not. For this reason, we also consider $t_3$, which has a finite loss but does not satisfy the finite variance condition. On the other hand, with a heavy-tailed source in inference, some of the sampled points lie very far from the data, so the flow needs to bring them back. In extreme cases the required compression is so large that some of them end up as spurious samples far from every mode.
+We will show how this directly affects the model. On the one hand, in training, the losses compared in Theorem~2 (Section~\ref{sec:cfm}) are finite only if $\mathbb{E}\|X_0\|^2 < \infty$, and their mini-batch estimates have finite variance only if $\mathbb{E}\|X_0\|^4 < \infty$ (see Appendix~\ref{app:moments_loss}). Laplace and $t_\nu$ with $\nu > 2$ satisfy the first condition, while Cauchy does not. For this reason, we also consider $t_3$, which has a finite loss but does not satisfy the finite variance condition. On the other hand, with a heavy-tailed source in inference, some of the sampled points lie very far from the data, so the flow needs to bring them back. In extreme cases the required compression is so large that some of them end up as spurious samples far from every mode.
 
-Thus, heavier tails may help when data is heavy-tailed and a Gaussian source cannot produce extreme events, but they struggle when data is light-tailed. Furthermore, they always make training noisier. Subsequently, we go from $t = 0$ (Section~\ref{sec:t0}) through intermediate times (Section~\ref{sec:compression}) to $t \to 1$ (Section~\ref{sec:end}), where these effects are made precise.
+Thus, heavier tails may help when data are heavy-tailed and a Gaussian source cannot produce extreme events, but they struggle when data are light-tailed. Furthermore, they always make training noisier. Subsequently, we go from $t = 0$ (Section~\ref{sec:t0}) through intermediate times (Section~\ref{sec:compression}) to $t \to 1$ (Section~\ref{sec:end}), where these effects are made precise.
 
 \subsubsection{At $t=0$ the source does not matter}
 \label{sec:t0}
@@ -341,29 +339,29 @@ The proof can be found in Appendix~\ref{app:compression}. This allows us to conc
     \mathbb{P}\Big(\|X_0\| > \tfrac{r - tR}{1-t}\Big).
     \label{eq:sandwich}
 \end{equation}
-Therefore, the tail of $p_t$ is just the source tail rescaled by $1-t$, only vanishing when $t=1$ when it collapses. Considering $N$ Euler steps on the exact field, each step multiplies the tail by $\frac{N-k-1}{N-k}$, so after $k$ steps it has been multiplied by $1-t_k$, and the last step should multiply it by $0$ (see Appendix~\ref{app:compression}). However, it seems difficult for a trained network to learn this final compression due to its extreme magnitude, which brings the question of Section~\ref{sec:end}.
+Therefore, the tail of $p_t$ is just the source tail rescaled by $1-t$, vanishing only at $t=1$, where it collapses. Considering $N$ Euler steps on the exact field, each step multiplies the tail by $\frac{N-k-1}{N-k}$, so after $k$ steps it has been multiplied by $1-t_k$, and the last step should multiply it by $0$ (see Appendix~\ref{app:compression}). However, it seems difficult for a trained network to learn this final compression due to its extreme magnitude, which brings the question of Section~\ref{sec:end}.
 
 \subsubsection{As $t\to1$ the network cannot follow}
 \label{sec:end}
-Since the $\frac{1}{1-t}$ coefficient of the exact velocity field diverges as $t\to1$, the network will most likely not be able to regress its target as wished. Indeed, the Lipschitz constant of $u_t$ is at least $\frac{1}{1-t}$ (Appendix~\ref{app:compression}). We formalize this limitation for a network $v_\theta$ that is $K$-Lipschitz in $x$, which holds for any MLP with Lipschitz activations~\cite{virmaux2018lipschitz}.
+Since the $\frac{1}{1-t}$ coefficient of the exact velocity field diverges as $t\to1$, the network will most likely not be able to regress its target as wished. Indeed, the Lipschitz constant of $u_t$ is at least $\frac{1}{1-t}$ (Appendix~\ref{app:compression}). We formalise this limitation for a network $v_\theta$ that is $K$-Lipschitz in $x$, which holds for any MLP with Lipschitz activations~\cite{virmaux2018lipschitz}.
 
-In inference, for two points $x, y$ and $hK < 1$, one Euler step of the network gives $\|(x + h v_\theta(x)) - (y + h v_\theta(y))\| \ge (1 - hK)\|x - y\|$. After $N$ steps, distances are thus compressed at most by $(1 - K/N)^N \approx e^{-K} > 0$, while the exact field needs a factor $0$. Far points of the source therefore remain far, and the generated distribution inherits the tail of the source. This agrees with the results stating that bi-Lipschitz maps cannot change the type of tail of their source~\cite{liang2022fat}.
+In inference, for two points $x, y$ and $hK < 1$, one Euler step of the network gives $\|(x + h v_\theta(t_k, x)) - (y + h v_\theta(t_k, y))\| \ge (1 - hK)\|x - y\|$. After $N$ steps, distances are thus compressed at most by $(1 - K/N)^N \approx e^{-K} > 0$, while the exact field needs a factor $0$. Far points of the source therefore remain far, and the generated distribution inherits the tail of the source. This agrees with the results stating that bi-Lipschitz maps cannot change the type of tail of their source~\cite{liang2022fat}.
 
-In training, near $t=1$ the input $X_t \approx (1-t)X_0$ is compressed, but the target $Y_t \approx -X_0$ is not. Matching them would require a slope $\frac{1}{1-t}$, while the network has slope at most $K$. As a consequence (Appendix~\ref{app:moments_loss}):
+In training, near $t=1$ the input $X_t = tZ + (1-t)X_0$ contains the source only through $(1-t)X_0$, which is compressed, whereas the target $Y_t = Z - X_0$ contains it fully. Matching them would require a slope $\frac{1}{1-t}$, while the network has slope at most $K$. As a consequence (Appendix~\ref{app:moments_loss}):
 
 \begin{proposition}
 \label{prop:moments}
-Let $\ell = \|v_\theta(X_t, t) - Y_t\|^2$. For any $K$-Lipschitz $v_\theta$,
+Let $\ell = \|v_\theta(t, X_t) - Y_t\|^2$. For any $K$-Lipschitz $v_\theta$,
 $\mathbb{E}[\ell] < \infty$ iff $\mathbb{E}\|X_0\|^2 < \infty$, and
 $\mathrm{Var}(\ell) < \infty$ iff \mbox{$\mathbb{E}\|X_0\|^4 < \infty$}.
 \end{proposition}
 
-Hence Gaussian and Laplace sources give a stable training, while $t_3$ will have a finite loss although unbounded fluctuations are expected. For the Cauchy source, we expect a very unstable training, since the expected loss is not finite, so possibly the model will not be able to learn the suitable velocity field. Subsequently, we will go deeper on exploring this experimentally.
+Hence Gaussian and Laplace sources give a stable training, while $t_3$ will have a finite loss although unbounded fluctuations are expected. For the Cauchy source, we expect a very unstable training, since the expected loss is not finite, so possibly the model will not be able to learn the suitable velocity field. Subsequently, we will explore this further experimentally.
 
 \subsubsection{Experiments}
 We reuse the setting of the experiments in Appendix~\ref{sec:experiments} on a 2D bimodal dataset, two Gaussians centred at $(\pm 2, 0)$ with standard deviation $0.4$, which satisfies $\|Z\| \lesssim 4$. We compare Gaussian, Laplace, $t_5$, $t_3$ and Cauchy sources, rescaled to the same interquartile range. The network considered is an MLP with 4 linear layers of width 128 and SiLU activations, trained with Adam (lr $10^{-3}$) for 3000 steps with batches of 256 and $\sigma_{\min} = 0$. Samples are generated with 100 Euler steps, and all the results are averaged over 3 seeds (median for the loss spikes; per-seed results and further figures in Appendix~\ref{app:sources_loss}).
 
-Three different quantities are measured, analysing the hypotheses established in the beginning of the path and at the end as well. At $t=0$, $D = \mathrm{median}\,\|v_\theta(x_0, 0) - u_0(x_0)\|$ measures the network error between the learnt velocity field and the exact velocity field, which is known for every source (Section~\ref{sec:t0}). For $t\to1$, on the one hand, in inference, we define the escape rate as $\mathbb{P}(\|x\| > 4)$, counting the spurious samples, since almost no data point lies beyond this radius. On the other hand, in training, we compute the loss spike as the max/median over the last third of training, in order to have an insight into its instability.
+Three different quantities are measured, analysing the hypotheses established at the beginning of the path and at the end as well. At $t=0$, $D = \mathrm{median}\,\|v_\theta(0, x_0) - u_0(x_0)\|$ measures the network error between the learnt velocity field and the exact velocity field, which is known for every source (Section~\ref{sec:t0}). For $t\to1$, on the one hand, in inference, we define the \emph{escape rate} as $\mathbb{P}(\|x\| > 4)$, counting the spurious samples, since almost no data point lies beyond this radius. On the other hand, in training, we compute the \emph{loss spike} as the max/median over the last third of training, in order to have an insight into its instability.
 
 \begin{table}[t]
 \centering
@@ -384,7 +382,7 @@ Cauchy   & 1.51 & 6.97 & $5.1\cdot10^5$ \\
 \end{tabular}
 \end{table}
 
-Table~\ref{tab:sources} and Figure~\ref{fig:sources_generated} confirm the three predictions. For Gaussian, Laplace and $t_5$, $D$ stays small ($0.17$--$0.22$), almost no sample escapes and the loss is stable (ratio $1.3$--$1.4$). The $t_3$ source, which has a finite loss but an infinite variance, already shows loss spikes (ratio $3.8$) and a few spurious samples ($0.13\%$). However, the big distinction appears for the Cauchy source. Not only almost $7\%$ of the samples escape but the loss is dominated by spikes (Figure~\ref{fig:sources_loss} in Appendix~\ref{app:sources_loss}), and even $D$ is notably larger compared with the other sources, confirming that such an unstable training prevents the network from learning the velocity field even at $t=0$.
+Table~\ref{tab:sources} and Figure~\ref{fig:sources_generated} confirm the three predictions. For Gaussian, Laplace and $t_5$, $D$ stays small ($0.17$--$0.22$), almost no sample escapes and the loss is stable (ratio $1.3$--$1.4$). The $t_3$ source, which has a finite loss but an infinite variance, already shows loss spikes (ratio $3.8$) and a few spurious samples ($0.13\%$). However, the big distinction appears for the Cauchy source. Not only do almost $7\%$ of the samples escape, but the loss is also dominated by spikes (Figure~\ref{fig:sources_loss} in Appendix~\ref{app:sources_loss}), and even $D$ is notably larger compared with the other sources, confirming that such an unstable training prevents the network from learning the velocity field even at $t=0$.
 
 \subsubsection{Conclusions}
 Changing the source distribution is possible when the context requires it, although we saw that violating certain conditions degrades the performance of the model. While the source is irrelevant at $t=0$ and its tails are only rescaled by $1-t$ along the probability path, at the end a Lipschitz network cannot perform the remaining compression, so heavy tails survive into the samples and make training unstable. In practice, a source should satisfy $\mathbb{E}\|X_0\|^4 < \infty$, to keep the loss stable, and have tails no heavier than the data, to avoid spurious samples. For Student's $t_\nu$ this means $\nu > 4$, in agreement with $t_5$ behaving like the Gaussian while $t_3$ already shows spikes. Conversely, we expect that when the data are heavy-tailed, a Gaussian source cannot produce them, since the network would need to learn a decompression large enough to reach samples far from the modes. Finally, our study is limited to a 2D toy problem, a Lipschitz MLP, only 3 seeds and no gradient clipping, which could mitigate the spikes.

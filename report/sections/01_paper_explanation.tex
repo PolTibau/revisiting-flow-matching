@@ -1,14 +1,50 @@
 % !TEX root = ../main.tex
 \section{Paper Explanation}
 \label{sec:paper}
+\subsection{From Flow Matching to Conditional Flow Matching}
+\label{sec:cfm}
+As we saw in Section~\ref{sec:context}, bridging $p_0$ to $q$ with a learnt vector field $v_\theta$ was already achieved by CNFs. Our goal is to keep this expressive model while making its training simulation-free. CNFs are trained by maximum likelihood, where the intermediate densities $p_t$ are an output of the model, so knowing where the mass lies at time $t$ requires integrating $v_\theta$ up to $t$ at every step. Lipman et al.~\cite{lipman2023flow} reverse this by fixing in advance what is defined as a \emph{probability path}, $(p_t)_{t \in [0,1]}$, a time-dependent density that coincides with the source $p_0$ at $t=0$ and ends at $p_1 \approx q$, chosen so that samples $x_t \sim p_t$ can be drawn without the network. Since the network outputs velocities rather than densities, it must learn a vector field whose flow reproduces this path, which now acts as a target. Formally, we say that a vector field $u_t$ generates $p_t$ if its flow $\phi_t$, defined by $\frac{d}{dt}\phi_t(x) = u_t(\phi_t(x))$ with $\phi_0(x) = x$, satisfies $p_t = [\phi_t]_* p_0$ for all $t$, where the push-forward $[\phi_t]_* p_0$ denotes the law of $\phi_t(X_0)$ for $X_0 \sim p_0$. Indeed, if $(p_t, u_t)$ were known, we could regress $v_\theta$ directly onto $u_t$ so that the flow of $v_\theta$ would generate $p_t$ as precisely as possible. This is the \emph{Flow Matching} objective, defined as
+\begin{equation}
+\mathcal{L}_{\mathrm{FM}}(\theta) = \mathbb{E}_{t\sim\mathcal{U}(0,1),\,x\sim p_t}\big\|v_\theta(t,x)-u_t(x)\big\|^2 .
+\label{eq:fm}
+\end{equation}
+
+The loss above requires no ODE simulations, and it reaches zero when $v_\theta = u_t$, in which case the flow of $v_\theta$ generates $p_t$ and thus maps $p_0$ to $p_1 \approx q$. Nevertheless, we note that $\mathcal{L}_{\mathrm{FM}}$ is intractable as stated. Not only are we just able to sample $q$, but we also know neither a suitable path $p_t$ nor a field $u_t$ that generates it. The key idea of the paper is to build both objects from simple per-sample ones.
+
+Although we cannot design a path towards the unknown $q$, it seems easier to plan it towards a single data point $z\sim q$. This is how we introduce the so-called \emph{conditional probability path} $p_t(\cdot \mid z)$ with $p_0(\cdot \mid z) = p_0$ and $p_1(\cdot \mid z)$ concentrated around $z$, together with a \emph{conditional vector field} $u_t(\cdot \mid z)$ that generates it, which we construct explicitly in the next subsection. Let us now see why this helps towards our goal. Although each of these paths involves a single point, averaging all of them over the data leads to what we call the \emph{marginal probability path}
+\begin{equation}
+p_t(x) = \int p_t(x \mid z)\, q(z)\, dz,
+\label{eq:marginal_path}
+\end{equation}
+which also starts at $p_0$ and ends at $p_1\approx q$, and which we can sample without knowing the field $u_t$, simply by drawing first $z\sim q$ and then $x\sim p_t(\cdot\mid z)$.
+At this point, it is natural to believe that the \emph{marginal field} generating the marginal probability path is just the weighted average of the conditional velocities at $x$,
+\begin{equation}
+u_t(x) = \int u_t(x \mid z)\, \frac{p_t(x \mid z)\, q(z)}{p_t(x)}\, dz,
+\label{eq:marginal_field}
+\end{equation}
+where the weight is the probability density that a particle located at $x$ at time $t$ is heading towards $z$. This is precisely the first main result of the paper, Theorem~1 of~\cite{lipman2023flow}, which confirms that this field generates $p_t$. Intuitively, the mass travelling towards each $z$ is conserved along its own path, so adding these flows together gives the flow of the mixture. Equivalently, with $Z \sim q$ and $X_t \sim p_t(\cdot \mid Z)$, we have $u_t(x) = \mathbb{E}[\,u_t(X_t \mid Z) \mid X_t = x\,]$, so wherever conditional paths cross, the marginal field averages conflicting directions. With this, half of the problem is solved, since we can sample $p_t$ and we have an explicit formula for a field generating it. However, this formula involves integrals over the unknown $q$, so $u_t(x)$ cannot be evaluated and $\mathcal{L}_{\mathrm{FM}}$ remains intractable.
+
+To solve the remaining half of the problem, we just need to make a simple observation. When we train $v_\theta$, there is no need to know $\mathcal{L}_{\mathrm{FM}}$ itself, but only its gradient with respect to $\theta$. Therefore, every loss differing from $\mathcal{L}_{\mathrm{FM}}$ only by a term independent of $\theta$ shares the same gradient, and thus trains $v_\theta$ equivalently. We only need to find such a loss that we can compute. Recall from~\eqref{eq:marginal_field} that $u_t(x)$ is simply the average of the conditional velocities $u_t(x\mid z)$. Writing $U = u_t(x \mid Z)$ and $\mathbb{E}_x[\cdot] = \mathbb{E}[\cdot \mid X_t = x]$, for a fixed $x$ the mean squared distance from any vector $a$ to these noisy targets decomposes as
+\begin{align}
+\mathbb{E}_x\|a - U\|^2
+&= \mathbb{E}_x\|a - u_t(x)\|^2 + \mathbb{E}_x\|u_t(x) - U\|^2 \nonumber\\
+&\quad + 2\,\mathbb{E}_x\langle a - u_t(x),\, u_t(x) - U\rangle \nonumber\\
+&= \|a - u_t(x)\|^2 + \mathbb{E}_x\|u_t(x) - U\|^2 .
+\label{eq:bias_variance}
+\end{align}
+We note that the first term is deterministic once $x$ is fixed, so the expectation can be dropped. The cross term vanishes, since $a - u_t(x)$ is also fixed and $\mathbb{E}_x[U] = u_t(x)$. Finally, the last term is the variance of the targets, which does not depend on $a$. Therefore, taking $a = v_\theta(t,x)$ in~\eqref{eq:bias_variance} and averaging over $t$ and $x\sim p_t$, the left-hand side becomes what is defined as the \emph{Conditional Flow Matching} objective
+\begin{equation}
+\mathcal{L}_{\mathrm{CFM}}(\theta) = \mathbb{E}_{t,\, z \sim q,\, x \sim p_t(\cdot \mid z)} \big\| v_\theta(t,x) - u_t(x \mid z) \big\|^2 .
+\label{eq:cfm}
+\end{equation}
+It can indeed be computed, since we only sample $t$, a data point $z$ and $x\sim p_t(\cdot\mid z)$, and $u_t(x\mid z)$ is known in closed form by construction. On the other hand, in the first term on the right we identify $\mathcal{L}_{\mathrm{FM}}(\theta)$, while the averaged variance is a constant $C$ independent of $\theta$ (denoted $\mathcal{C}(\pi)$ in Section~\ref{sec:preprocessing}). Hence, $\mathcal{L}_{\mathrm{CFM}}(\theta) = \mathcal{L}_{\mathrm{FM}}(\theta) + C$, which implies the second main result of the paper, Theorem~2 of~\cite{lipman2023flow}, $\nabla_\theta \mathcal{L}_{\mathrm{FM}} = \nabla_\theta \mathcal{L}_{\mathrm{CFM}}$. In this result lies the key to the practicality of Flow Matching. While Theorem~1 guarantees that a field matching $u_t$ carries $p_0$ to $p_1\approx q$, Theorem~2 shows that it can be learnt by regressing onto conditional velocities at points $x\sim p_t(\cdot\mid z)$ drawn in closed form. Therefore, the ODE is only integrated at inference time. Interestingly, we identify the conditional-to-marginal argument of Denoising Score Matching (Section~\ref{sec:context}), applied directly to velocities. The remaining question is thus how to design $u_t(x \mid z)$, which we address subsequently.
 
 \subsection{Constructing the Conditional Target from a Flow}
+Instead of starting by designing a conditional probability path as in the original paper \cite{lipman2023flow}, we fix the interpolation flow $\phi_t$ first, which is geometrically more intuitive and generalises better to arbitrary distributions. From $\phi_t$, we implicitly obtain the probability path via the push-forward operation, $p_t = [\phi_t]_* p_0$, and the target vector field simply by differentiating with respect to time.
 
-Once we know that training with respect to the conditional vector field is equivalent to training with respect to the marginal vector field, the next step is explicitly constructing this conditional target. Instead of starting by designing a conditional probability path as in the original paper \cite{lipman2023flow}, we fix the interpolation flow $\phi_t$ first, which is geometrically more intuitive and generalizes better to arbitrary distributions. From $\phi_t$, we implicitly obtain the probability path via the push-forward operation, $p_t = [\phi_t]_* p_0$, and the target vector field simply by differentiating with respect to time.
+Given a data point $z \sim q$, let $p_0 = \mathcal{N}(0, I)$ denote our initial noisy distribution and $p_1(\cdot \mid z) = \mathcal{N}(z, \sigma_{\min}^2 I)$ the conditional target distribution centred around $z$. Unless stated otherwise, $z$ is fixed and everything is conditioned on it.
 
-Given a data point $z \sim q$, let $p_0 = \mathcal{N}(0, I)$ denote our initial noisy distribution and $p_1(\cdot \mid z) = \mathcal{N}(z, \sigma_{\min}^2 I)$ the conditional target distribution centered around $z$. Unless stated otherwise, $z$ is fixed and everything is conditioned on it.
-
-A first approach could be the \emph{independent conditional coupling}: taking linear interpolants $\phi_t(x_0, x_1) = (1 - t) x_0 + t x_1$ between independent samples $X_0 \sim p_0$ and $X_1 \sim p_1(\cdot \mid z)$, whose instantaneous velocity is $x_1 - x_0$. However, $\phi_t(X_0, X_1)$ defines a stochastic interpolant rather than a deterministic flow: trajectories cross even for a fixed $z$ (Figure~\ref{fig:independent_coupling}), forcing the optimal field $u_t(x \mid z) = \mathbb{E}[X_1 - X_0 \mid \phi_t(X_0, X_1) = x]$ to average conflicting directions and inducing curved trajectories that require many ODE solver steps at inference.
+A first approach could be the \emph{independent conditional coupling}, which takes linear interpolants $\phi_t(x_0, x_1) = (1 - t) x_0 + t x_1$ between independent samples $X_0 \sim p_0$ and $X_1 \sim p_1(\cdot \mid z)$, whose instantaneous velocity is $x_1 - x_0$. In other words, the pair $(X_0, X_1)$ is drawn from the coupling $\pi = p_0 \otimes p_1(\cdot \mid z)$, where a \emph{coupling} is any joint law of $(X_0, X_1)$ with marginals $p_0$ and $p_1(\cdot \mid z)$. However, $\phi_t(X_0, X_1)$ defines a stochastic interpolant rather than a deterministic flow, since trajectories cross even for a fixed $z$ (Figure~\ref{fig:independent_coupling}). This forces the optimal field $u_t(x \mid z) = \mathbb{E}[X_1 - X_0 \mid \phi_t(X_0, X_1) = x]$ to average conflicting directions, inducing curved trajectories that require many ODE solver steps at inference.
 
 \begin{figure}[t]
 \centering
@@ -23,7 +59,7 @@ A first approach could be the \emph{independent conditional coupling}: taking li
 \draw[fill=gray!8, draw=gray!60, thick] (0, 0) circle (1.35cm);
 \node[font=\footnotesize] at (0, -1.75) {$p_0 = \mathcal{N}(0, I_n)$};
 \draw[fill=gray!6, draw=gray!50, thick, dashed] (4.6, 0) ellipse (1.65cm and 2.05cm);
-\node[font=\footnotesize, align=center] at (4.6, -2.45) {Data distribution\\($z \sim p_{\text{data}}$)};
+\node[font=\footnotesize, align=center] at (4.6, -2.45) {Data distribution\\($z \sim q$)};
 
 \coordinate (z1) at (3.95,  1.25);
 \draw[fill=blue!10, draw=blue!60!black, thick] (z1) circle (0.36cm);
@@ -62,13 +98,13 @@ A first approach could be the \emph{independent conditional coupling}: taking li
 \foreach \q in {y1, y2, y3, y4} {\node[samplept] at (\q) {};}
 \end{tikzpicture}%
 }
-\caption{Independent coupling $\pi = p_0 \otimes p_1$. Noise samples $x_0 \sim \mathcal{N}(0, I_n)$ are paired uniformly at random with target samples $x_1 \sim \mathcal{N}(z^{(i)}, \sigma_{\min}^2 I_n)$ drawn around data points $z^{(i)} \sim p_{\text{data}}$, producing intersecting interpolants and curved ODE trajectories.}
+\caption{Independent coupling $\pi = p_0 \otimes p_1$. Noise samples $x_0 \sim \mathcal{N}(0, I_n)$ are paired uniformly at random with target samples $x_1 \sim \mathcal{N}(z^{(i)}, \sigma_{\min}^2 I_n)$ drawn around data points $z^{(i)} \sim q$, producing intersecting interpolants and curved ODE trajectories.}
 \label{fig:independent_coupling}
 \end{figure}
 
 \subsubsection{Straight Trajectories via Optimal Transport}
 
-To obtain deterministic and injective trajectories conditionally on $z$, we pair each $x_0 \sim p_0$ (assumed absolutely continuous) with its deterministic Optimal Transport (OT) image $x_1 = T(x_0 \mid z)$, where $T: \mathcal{X} \to \mathcal{Y}$ (Brenier map) minimizes $\mathbb{E}_{x_0 \sim p_0}\|x_0 - T(x_0)\|^2$ subject to $p_1(\cdot \mid z) = [T(\cdot \mid z)]_* p_0$. Substituting $x_1 = T(x_0 \mid z)$ yields the deterministic conditional flow
+To obtain deterministic and injective trajectories conditionally on $z$, we pair each $x_0 \sim p_0$ (assumed absolutely continuous) with its deterministic Optimal Transport (OT) image $x_1 = T(x_0 \mid z)$, where $T: \mathcal{X} \to \mathcal{Y}$ (Brenier map) minimises $\mathbb{E}_{x_0 \sim p_0}\|x_0 - T(x_0)\|^2$ subject to $p_1(\cdot \mid z) = [T(\cdot \mid z)]_* p_0$. Substituting $x_1 = T(x_0 \mid z)$ yields the deterministic conditional flow
 \begin{equation}
     \phi_t(x_0 \mid z) = (1 - t) x_0 + t T(x_0 \mid z), \quad \forall t \in [0, 1].
 \end{equation}
@@ -82,7 +118,7 @@ inducing the probability path $p_t(\cdot \mid z) = [\phi_t(\cdot \mid z)]_* p_0$
         \left[ \left\| v_\theta\big(t, \phi_t(x_0 \mid z)\big) - \big(T(x_0 \mid z) - x_0\big) \right\|^2 \right].
 \end{multline}
 
-At inference time, however, $z$ is unknown, so $v_\theta(t, x)$ converges to the \emph{marginal} optimal vector field $u_t(x) = \mathbb{E}_{(X_0, X_1) \sim \pi}[X_1 - X_0 \mid \phi_t(X_0, X_1) = x]$. As illustrated in Figure~\ref{fig:conditional_vs_marginal}, while $\phi_t(\cdot \mid z)$ prevents crossings for a fixed $z$, marginal paths across distinct targets $z^{(i)} \neq z^{(j)}$ still intersect whenever $(X_0, z)$ are paired independently---a limitation we address in Section~\ref{sec:beyond}.
+Since $v_\theta(t,x)$ does not receive $z$ as input, minimising $\mathcal{L}_{\mathrm{CFM}}$ drives it towards the \emph{marginal} vector field $u_t(x) = \mathbb{E}_{(X_0, X_1) \sim \pi}[X_1 - X_0 \mid \phi_t(X_0, X_1) = x]$ (Section~\ref{sec:cfm}), which is what is integrated at inference, when $z$ is unknown. As illustrated in Figure~\ref{fig:conditional_vs_marginal}, while $\phi_t(\cdot \mid z)$ prevents crossings for a fixed $z$, marginal paths across distinct targets $z^{(i)} \neq z^{(j)}$ still intersect whenever $(X_0, z)$ are paired independently---a limitation we address in Section~\ref{sec:beyond}.
 
 \begin{figure}[t]
 \centering
@@ -98,7 +134,7 @@ At inference time, however, $z$ is unknown, so $v_\theta(t, x)$ converges to the
 \draw[fill=gray!8, draw=gray!60, thick] (0, 0) circle (1.30cm);
 \node[font=\footnotesize] at (0, -1.70) {$p_0 = \mathcal{N}(0, I_n)$};
 \draw[fill=gray!6, draw=gray!50, thick, dashed] (4.55, 0) ellipse (1.65cm and 2.00cm);
-\node[font=\footnotesize, align=center] at (4.55, -2.40) {Data distribution\\($z \sim p_{\text{data}}$)};
+\node[font=\footnotesize, align=center] at (4.55, -2.40) {Data distribution\\($z \sim q$)};
 
 \coordinate (z1) at (3.95, 1.05);
 \draw[fill=blue!12, draw=blue!70!black, thick] (z1) circle (0.38cm);
@@ -131,7 +167,7 @@ At inference time, however, $z$ is unknown, so $v_\theta(t, x)$ converges to the
 \draw[traj3] (x3b) -- (5.48, -0.10);
 \end{tikzpicture}%
 }
-\caption{Conditional vs. marginal trajectories. Conditioned on a specific data sample $z^{(i)}$, trajectories mapping $p_0 = \mathcal{N}(0, I_n)$ to $p_1(\cdot \mid z^{(i)}) = \mathcal{N}(z^{(i)}, \sigma_{\min}^2 I_n)$ (same color) do not intersect, preserving conditional injectivity, whereas marginal paths across $z^{(i)} \neq z^{(j)}$ still cross.}
+\caption{Conditional vs. marginal trajectories. Conditioned on a specific data sample $z^{(i)}$, trajectories mapping $p_0 = \mathcal{N}(0, I_n)$ to $p_1(\cdot \mid z^{(i)}) = \mathcal{N}(z^{(i)}, \sigma_{\min}^2 I_n)$ (same colour) do not intersect, preserving conditional injectivity, whereas marginal paths across $z^{(i)} \neq z^{(j)}$ still cross.}
 \label{fig:conditional_vs_marginal}
 \end{figure}
 
@@ -200,7 +236,7 @@ This way, starting from a flow and applying the push-forward change-of-variables
 \node[font=\footnotesize, orange!80!black] at (0.85, -0.78) {$\phi_t(x_0 \mid z) = (1-t)x_0 + t T(x_0 \mid z)$};
 \end{tikzpicture}%
 }
-\caption{Conditional optimal transport probability path in 1D. The source Gaussian $p_0 = \mathcal{N}(0, 1)$ (blue) contracts toward $p_1(\cdot \mid z) = \mathcal{N}(z, \sigma_{\min}^2)$ (red) via intermediate Gaussian marginals $p_t(\cdot \mid z)$ (gray). Below the axis, the linear transport trajectories $\phi_t(x_0 \mid z)$.}
+\caption{Conditional optimal transport probability path in 1D. The source Gaussian $p_0 = \mathcal{N}(0, 1)$ (blue) contracts towards $p_1(\cdot \mid z) = \mathcal{N}(z, \sigma_{\min}^2)$ (red) via intermediate Gaussian marginals $p_t(\cdot \mid z)$ (grey). Below the axis, the linear transport trajectories $\phi_t(x_0 \mid z)$.}
 \label{fig:conditional_gaussian_ot_1d}
 \end{figure}
 
