@@ -2,7 +2,7 @@ import os
 import torch
 import matplotlib.pyplot as plt
 
-from distributions import sample_dist
+from distributions import sample_dist, sample_source
 from model import VectorFieldMLP
 from solvers import solve_euler, solve_midpoint
 
@@ -32,10 +32,13 @@ def run_experiment(
     lr=1e-3,
     radius=3.0,               # Threshold R for tail escape P(||x|| > R)
     seed=0,
+    source_iqr=False,         # If True, rescale p0 to the iqr of N(0,1)
+    make_plot=True,           
 ):
     torch.manual_seed(seed)
     device = "cuda" if torch.cuda.is_available() else "cpu"
 
+    sample_p0 = sample_source if source_iqr else sample_dist
     model = VectorFieldMLP(dim=dim, width=width, depth=depth).to(device)
     optimizer = torch.optim.Adam(model.parameters(), lr=lr)
 
@@ -48,7 +51,7 @@ def run_experiment(
     for step in range(1, steps + 1):
         optimizer.zero_grad()
 
-        x0 = sample_dist(p0, batch_size, dim, device)
+        x0 = sample_p0(p0, batch_size, dim, device)
         x1 = sample_dist(dataset, batch_size, dim, device)
 
         if p1_cond == "dirac" or sigma_min == 0.0:
@@ -79,7 +82,7 @@ def run_experiment(
     # --- 2. Diagnostics & Sampling ---
     model.eval()
     n_test = 5000
-    x0_test = sample_dist(p0, n_test, dim, device)
+    x0_test = sample_p0(p0, n_test, dim, device)
     x1_true = sample_dist(dataset, n_test, dim, device)
     mean_x1 = x1_true.mean(dim=0, keepdim=True)
 
@@ -103,6 +106,22 @@ def run_experiment(
     print(f"1-step Euler median error D:       {D_metric:.4f}")
     print(f"1-step Euler std (collapse check): {x1_euler1.std(dim=0).mean().item():.4f}")
     print(f"Tail escape P(||x1_gen|| > {radius}):  {100 * outlier_rate:.2f}%")
+    last = torch.tensor(loss_means[-(steps // 3):])
+    spike_ratio = (last.max() / last.median()).item()
+    print(f"Loss spikes (max/median, last third): {spike_ratio:.1f}")
+
+    results = {
+        "x1_true": x1_true.cpu(),
+        "x1_gen": x1_gen.cpu(),
+        "x1_euler1": x1_euler1.cpu(),
+        "loss_means": loss_means,
+        "loss_vars": loss_vars,
+        "D": D_metric,
+        "outlier_rate": outlier_rate,
+        "spike_ratio": spike_ratio
+    }
+    if not make_plot:
+        return results
 
     # --- 3. Save vector PDF plot ---
     os.makedirs("results", exist_ok=True)
@@ -143,6 +162,7 @@ def run_experiment(
     plt.savefig(out_path)
     plt.close(fig)
     print(f"Saved figure to {out_path}")
+    return results
 
 
 if __name__ == "__main__":

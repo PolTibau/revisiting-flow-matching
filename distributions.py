@@ -34,3 +34,16 @@ def sample_dist(name, n, dim=1, device="cpu"):
         return centers + 0.4 * torch.randn(n, dim, device=device)
     else:
         raise ValueError(f"Unknown distribution: {name}")
+
+
+def sample_source(name, n, dim=1, device="cpu"):
+    # scale = 0.6745 / 0.75 quantile of the standard distribution
+    # sources will have same interquartile rage as N(0,1) 0.6745
+    iqr_scale = {
+        "normal": 1.0,
+        "laplace": 0.9731,
+        "student_t_5": 0.9282,
+        "student_t_3": 0.8818,
+        "cauchy": 0.6745,
+    }
+    return iqr_scale[name]*sample_dist(name, n, dim, device)

@@ -1,5 +1,10 @@
 \documentclass[sigconf,nonacm]{acmart}
 
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+\usepackage{subcaption}
+\usepackage{multirow}
+
 \begin{document}
 
 \title{Flow Matching for Generative Modeling}
@@ -8,13 +13,13 @@
 \affiliation{%
   \institution{ENS Paris-Saclay}
   \country{France}}
-\email{pol.tibau_rubau@ens-paris-saclay.fr}
+\email{pol.tibau\_rubau@ens-paris-saclay.fr}
 
 \author{Marc Herrero Lazaro}
 \affiliation{%
   \institution{ENS Paris-Saclay}
   \country{France}}
-\email{marc.herrero_lazaro@ens-paris-saclay.fr}
+\email{marc.herrero\_lazaro@ens-paris-saclay.fr}
 
 \author{Sergio Martinez Olivera}
 \affiliation{%
@@ -24,9 +29,14 @@
 
 \maketitle
 
+\input{sections/00_context_and_motivations}
 \input{sections/01_paper_explanation}
 \input{sections/02_beyond_the_paper}
-\input{sections/03_experiments}
-\input{sections/04_limitations}
+
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{references}
+
+\appendix
+\input{sections/appendixes}
 
 \end{document}

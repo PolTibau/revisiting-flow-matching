@@ -25,7 +25,11 @@ Dividing by $t > 0$ implies $\langle T(a \mid z) - T(b \mid z), \, a - b \rangle
 \section{Push-Forward via \texorpdfstring{$\phi_t(\cdot \mid z)$}{phi\_t}}
 \label{push_forward}
 
-Since $\phi_t^{-1}(x \mid z) = \frac{x - tz}{1 - (1 - \sigma_{\min})t}$, its spatial Jacobian matrix is $\frac{\partial \phi_t^{-1}(x \mid z)}{\partial x} = \frac{1}{1 - (1 - \sigma_{\min})t} I_n$. Using the identity $\det(c I_n) = c^n$ and substituting into the standard Gaussian density $p_0(x_0) = (2\pi)^{-n/2} \exp\left(-\frac{1}{2}\|x_0\|^2\right)$, we obtain:
+Since $\phi_t^{-1}(x \mid z) = \frac{x - tz}{1 - (1 - \sigma_{\min})t}$, its spatial Jacobian matrix is
+\begin{equation*}
+    \frac{\partial \phi_t^{-1}(x \mid z)}{\partial x} = \frac{1}{1 - (1 - \sigma_{\min})t} I_n .
+\end{equation*}
+Using the identity $\det(c I_n) = c^n$ and substituting into the standard Gaussian density $p_0(x_0) = (2\pi)^{-n/2} \exp\left(-\frac{1}{2}\|x_0\|^2\right)$, we obtain:
 \begin{align}
     p_t(x \mid z) &= \frac{1}{(2\pi)^{\frac{n}{2}}} \nonumber \\
     &\quad \cdot \exp\left( -\frac{1}{2} \left\| \frac{x - t z}{1 - (1 - \sigma_{\min})t} \right\|^2 \right) \nonumber \\
@@ -129,14 +133,14 @@ Table~\ref{tab:benchmark_results} summarizes the quantitative metrics across all
 \bottomrule
 \end{tabular}%
 }
-\end{table*}\label{tab:benchmark_results}
+\end{table*}
 
 
 \subsection{Trajectory Straightness and Few-Step Generation ($\text{NFE}=2$)}
 
 Figure~\ref{fig:nfe2_qualitative} illustrates the generated samples and learned ODE trajectories under two Euler steps ($\text{NFE}=2$). Under the \textbf{Independent} coupling, two steps are insufficient to recover the target support, and the sampled trajectories (red curves) exhibit pronounced curvature due to velocity averaging across intersecting paths.
 
-Conversely, introducing optimal transport couplings enables accurate sample generation in just two Euler steps, yielding nearly linear trajectories in the mini-batch regimes ($\text{Straightness} \approx 1.0005\text{--}1.0180$) and almost perfectly straight paths under SD-OT ($\approx 1.0003\text{--}1.0037$). The notable exception in sample quality is SD-OT on \texttt{Two\_Moons} and \texttt{Checkerboard}, which we analyze next.
+{\sloppy Conversely, introducing optimal transport couplings enables accurate sample generation in just two Euler steps, yielding nearly linear trajectories in the mini-batch regimes (Straightness $\approx 1.0005$--$1.0180$) and almost perfectly straight paths under SD-OT ($\approx 1.0003$--$1.0037$). The notable exception in sample quality is SD-OT on \texttt{Two\_Moons} and \texttt{Checkerboard}, which we analyze next.\par}
 
 \begin{figure*}[t]
     \centering
@@ -171,7 +175,7 @@ Conversely, introducing optimal transport couplings enables accurate sample gene
 
 Figure~\ref{fig:w2_curves} tracks the empirical $W_2$ distance as the number of Euler steps increases from $\text{NFE}=1$ to $\text{NFE}=50$. Across all datasets, the independent coupling requires significantly more steps to converge, whereas OT-based couplings achieve near-optimal $W_2$ within one or two steps, resulting in nearly flat error curves. At $\text{NFE}=50$, however, the independent coupling remains fully competitive---achieving the lowest $W_2$ on \texttt{Two\_Moons} and \texttt{Checkerboard}, and matching SD-OT on \texttt{Bimodal} ($0.5461$ vs.\ $0.5442$). This confirms that the primary benefit of OT couplings lies in few-step generation rather than asymptotic many-step accuracy.
 
-An instructive failure mode appears on \texttt{Two\_Moons} and \texttt{Checkerboard}: although \textbf{SD-OT} drives $\mathcal{C}(\pi)$ down to $\approx 0.01$ and achieves near-unit straightness, its empirical $W_2$ degrades ($1.0468$ and $0.9344$) compared to \textbf{MB-OT ($B=128$)} ($0.6562$ and $0.7390$). We attribute this to two factors:
+{\sloppy An instructive failure mode appears on \texttt{Two\_Moons} and \texttt{Checkerboard}: although \textbf{SD-OT} drives $\mathcal{C}(\pi)$ down to $\approx 0.01$ and achieves near-unit straightness, its empirical $W_2$ degrades ($1.0468$ and $0.9344$) compared to \textbf{MB-OT ($B=128$)} ($0.6562$ and $0.7390$). We attribute this to two factors:\par}
 \begin{enumerate}
     \item \textbf{Boundary discontinuities:} Across Laguerre cell boundaries, nearby noise points jump to distant targets $z^{(i)}$, rendering the optimal velocity field discontinuous and difficult for a smooth neural network to approximate on non-convex or disconnected supports.
     \item \textbf{Dual potential mass imbalance:} Because the dual potentials $v^*$ are estimated numerically, the resulting cell masses only approximate $1/N$, causing certain target points $z^{(i)}$ to be over- or under-sampled.
@@ -216,3 +220,268 @@ where the potentials $v$ are calibrated so that each target point receives unifo
 \end{figure*}
 
 Overall, \textbf{MB-OT ($B=128$)} offers the best practical trade-off: it reduces $\mathcal{C}(\pi)$ from $[3.43, 5.88]$ down to $\approx 0.14\text{--}0.19$, runs in under $10\,\text{s}$ ($20\times$ faster than SD-OT), preserves uniform target marginals by construction without dual optimization instability, and delivers strong two-step sample quality across all four geometries. Even a modest batch size (\textbf{MB-OT ($B=16$)}) already captures most of the straightness gains over independent Flow Matching.
+
+\section{Proofs for Section~\ref{sec:distributions}}
+\label{app:proofs}
+
+Throughout, $\sigma_{\min} = 0$, $X_0 \sim p_0$ and $Z \sim q$ are independent,
+$\|Z\| \le R$, $X_t = (1-t)X_0 + tZ$ and $Y_t = Z - X_0$.
+
+\subsection{Proof of Proposition~\ref{prop:euler}}
+\label{app:euler}
+
+At $t = 0$ we have $X_0 = x$, so by independence of $X_0$ and $Z$,
+\begin{equation*}
+    u_0(x) = \mathbb{E}[Z - X_0 \mid X_0 = x] = \mathbb{E}[Z \mid X_0 = x] - x = \mathbb{E}[Z] - x .
+\end{equation*}
+No integral over $p_0$ appears, so no assumption on the source is needed, not
+even a finite mean. Hence $x_0 + u_0(x_0) = \mathbb{E}[Z]$ for every $x_0$.
+With $\sigma_{\min} > 0$ the conditional flow is
+$X_t = (1-(1-\sigma_{\min})t)X_0 + tZ$ with target $Z - (1-\sigma_{\min})X_0$,
+which gives $u_0(x) = \mathbb{E}[Z] - (1-\sigma_{\min})x$ and
+$x_0 + u_0(x_0) = \mathbb{E}[Z] + \sigma_{\min}x_0$. For a step $h < 1$,
+$x_h = (1-h)x_0 + h\,\mathbb{E}[Z]$, so
+$\mathbb{P}(\|x_h - h\,\mathbb{E}[Z]\| > r) = \mathbb{P}(\|X_0\| > \tfrac{r}{1-h})$.
+\hfill$\blacksquare$
+
+\subsection{Proof of Proposition~\ref{prop:field} and of the Euler compression}
+\label{app:compression}
+
+\paragraph{Exact field.} For $t < 1$ we can solve the definition of $X_t$ for
+the source, $X_0 = \frac{X_t - tZ}{1-t}$. Substituting it in $Y_t = Z - X_0$
+gives
+\begin{equation*}
+    Y_t = \frac{Z - X_t}{1-t} .
+\end{equation*}
+The marginal field is the expectation of $Y_t$ given $X_t = x$. Once we
+condition on $X_t = x$, only $Z$ remains random, so
+\begin{equation*}
+    u_t(x) = \frac{\mathbb{E}[Z \mid X_t = x] - x}{1-t} = \frac{m_t(x) - x}{1-t} .
+\end{equation*}
+Moreover, since the norm is convex, Jensen's inequality gives
+\begin{equation*}
+    \|m_t(x)\| \le \mathbb{E}\big[\|Z\| \mid X_t = x\big] \le R .
+\end{equation*}
+
+\paragraph{Radial derivative.} Let $x(t)$ follow the exact flow,
+$\dot x = u_t(x)$. Differentiating $\|x\| = \sqrt{\langle x, x \rangle}$ gives
+$\frac{d}{dt}\|x\| = \big\langle u_t(x), \frac{x}{\|x\|} \big\rangle$, which is
+the component of the field in the direction of $x$. Replacing $u_t$ by the
+expression above and using the Cauchy--Schwarz inequality together with
+$\|m_t(x)\| \le R$,
+\begin{equation*}
+    \frac{d}{dt}\|x\|
+    = \frac{1}{1-t}\Big(\Big\langle m_t(x), \frac{x}{\|x\|}\Big\rangle - \|x\|\Big)
+    \le \frac{R - \|x\|}{1-t} .
+\end{equation*}
+The right-hand side is negative whenever $\|x\| > R$, so outside the data ball
+the norm always decreases.
+
+\paragraph{Lipschitz constant of the exact field.} Take two points $x$ and $y$.
+Since $m_t(x)$ and $m_t(y)$ both have norm at most $R$, their difference has
+norm at most $2R$. With the formula of the field and the reverse triangle
+inequality,
+\begin{equation*}
+    \|u_t(x) - u_t(y)\| = \frac{\|(x-y) - (m_t(x) - m_t(y))\|}{1-t}
+    \ge \frac{\|x-y\| - 2R}{1-t} .
+\end{equation*}
+The Lipschitz constant
+$L_t$ of $u_t$ is the smallest number such that
+$\|u_t(x) - u_t(y)\| \le L_t\|x-y\|$ for all $x, y$. Dividing the bound above
+by $\|x-y\|$, every pair of points gives
+\begin{equation*}
+    L_t \ge \frac{1}{1-t}\Big(1 - \frac{2R}{\|x-y\|}\Big) .
+\end{equation*}
+Taking $x$ and $y$ further and further apart, the right-hand side gets as close
+to $\frac{1}{1-t}$ as we want, so $L_t \ge \frac{1}{1-t}$, which diverges as
+$t \to 1$.
+
+\paragraph{Euler steps on the exact field.} Take $N$ steps of size
+$h = \frac1N$ at the times $t_k = \frac kN$, so that $1 - t_k = \frac{N-k}{N}$.
+With the formula of the field, one step reads
+\begin{gather*}
+    x_{k+1} = x_k + h\,u_{t_k}(x_k) = a_k x_k + b_k\, m_{t_k}(x_k), \\
+    a_k = 1 - \frac{h}{1-t_k} = \frac{N-k-1}{N-k}, \qquad b_k = \frac{1}{N-k} .
+\end{gather*}
+The terms $b_k m_{t_k}(x_k)$ are bounded by $b_k R$ and do not depend on how
+far the starting point $x_0$ is, so the tail is carried by the factors $a_k$.
+After $k$ steps they multiply to
+\begin{align*}
+    a_0 a_1 \cdots a_{k-1}
+    &= \frac{N-1}{N} \cdot \frac{N-2}{N-1} \cdots \frac{N-k}{N-k+1} \\
+    &= \frac{N-k}{N} = 1 - t_k ,
+\end{align*}
+since every numerator cancels the next denominator. Thus after $k < N$ steps
+the tail of the source is only rescaled by $1 - t_k$, as
+in~\eqref{eq:sandwich}. The last factor is $a_{N-1} = 0$, so the final step
+sends every point to $m_{t_{N-1}}(x_{N-1})$, inside the data ball. The exact
+flow therefore removes the tail only in this last step, which is an infinite
+compression.
+\hfill$\blacksquare$
+
+\subsection{Proof of Proposition~\ref{prop:moments}}
+\label{app:moments_loss}
+
+\paragraph{Why the moments of $\ell$ matter.} At each training step,
+$t \sim \mathcal{U}[0,1]$, $X_0$ and $Z$ are drawn independently, and the
+mini-batch loss $\hat L = \frac1B \sum_{i=1}^B \ell_i$ has mean
+$\mathbb{E}[\ell]$ and variance $\mathrm{Var}(\ell)/B$. If
+$\mathbb{E}[\ell] = \infty$ the mini-batch average does not converge, and if
+$\mathrm{Var}(\ell) = \infty$ its fluctuations are unbounded whatever the batch
+size.
+
+\paragraph{Preliminary bounds.} We assume that $x \mapsto v_\theta(x,t)$ is
+$K$-Lipschitz for every $t$, which holds for an MLP with Lipschitz
+activations~\cite{virmaux2018lipschitz}, and we write
+$a = \max_t \|v_\theta(0,t)\|$. Then
+$\|v_\theta(x,t)\| \le \|v_\theta(0,t)\| + K\|x\| \le a + K\|x\|$, so the network
+grows at most linearly, although it is not bounded. By the triangle inequality
+and $\|Z\| \le R$ we also have
+\begin{equation*}
+    \|X_t\| \le (1-t)\|X_0\| + tR ,
+    \qquad
+    \|X_0\| - R \le \|Y_t\| \le \|X_0\| + R .
+\end{equation*}
+We prove that, for $p = 2$ and $p = 4$, $\mathbb{E}[\ell^{p/2}]$ is finite if
+and only if $\mathbb{E}\|X_0\|^p$ is finite. For $p = 2$ this is the statement
+on $\mathbb{E}[\ell]$, and for $p = 4$ it is the statement on
+$\mathbb{E}[\ell^2]$, which is finite exactly when $\mathrm{Var}(\ell)$ is.
+
+\paragraph{Moments of the source make the loss finite.} By the triangle
+inequality and the bounds above,
+\begin{equation*}
+    \sqrt{\ell} \le \|v_\theta(X_t,t)\| + \|Y_t\|
+    \le (1+K)\|X_0\| + b ,
+    \qquad b = a + (1+K)R .
+\end{equation*}
+Raising to the power $p$ and using $(\alpha + \beta)^p \le 2^p(\alpha^p + \beta^p)$
+for $\alpha, \beta \ge 0$, we get
+$\ell^{p/2} \le 2^p\big((1+K)^p\|X_0\|^p + b^p\big)$, whose expectation is
+finite when $\mathbb{E}\|X_0\|^p < \infty$.
+
+\paragraph{Without moments the loss is infinite.} By the reverse triangle
+inequality $\|\alpha - \beta\| \ge \|\alpha\| - \|\beta\|$ and the bounds above,
+\begin{align*}
+    \sqrt{\ell} &\ge \|Y_t\| - \|v_\theta(X_t,t)\| \\
+    &\ge \big(\|X_0\| - R\big) - \big(a + K(1-t)\|X_0\| + KR\big) \\
+    &= \big(1 - K(1-t)\big)\|X_0\| - c ,
+\end{align*}
+with $c = a + (1+K)R$. This bound shows where the loss blows up. The input $X_t$ contains the source
+only through $(1-t)X_0$, so the output of the network grows at most like
+$K(1-t)\|X_0\|$, while the target has norm at least $\|X_0\| - R$. For a sample
+in the heavy tail, $\|X_0\| \gg R$, the terms with $R$ are negligible, and near
+$t = 1$ the factor $K(1-t)$ is small, so the network cannot reach the target.
+
+Our goal is a bound of the form $\sqrt{\ell} \ge \kappa\|X_0\|$ with a constant
+$\kappa > 0$. Raising it to the power $p$ gives
+$\ell^{p/2} \ge \kappa^p\|X_0\|^p$, so if $\mathbb{E}\|X_0\|^p = \infty$ then also
+$\mathbb{E}[\ell^{p/2}] = \infty$. The bound above is not yet of this form, for
+two reasons. The coefficient $1 - K(1-t)$ can be negative, for instance at
+$t = 0$ when $K > 1$, and the constant $c$ makes the bound useless when
+$\|X_0\|$ is small. We remove these two obstacles in turn.
+
+\emph{Step 1, times near the end of the path.} Consider the times
+$t \ge 1 - \frac{1}{2K}$. For them $K(1-t) \le \frac12$, so the coefficient
+satisfies $1 - K(1-t) \ge \frac12$ and
+\begin{equation*}
+    \sqrt{\ell} \ge \tfrac12\|X_0\| - c .
+\end{equation*}
+Since $t$ is uniform on $[0,1]$, these times occur with probability
+$P = \min(1, \frac{1}{2K}) > 0$. Since $t$ is drawn independently of $X_0$,
+this event gives no information on $X_0$.
+
+\emph{Step 2, large samples.} If moreover $\|X_0\| \ge 4c$, then
+$c \le \frac14\|X_0\|$ and
+\begin{equation*}
+    \sqrt{\ell} \ge \tfrac12\|X_0\| - \tfrac14\|X_0\| = \tfrac14\|X_0\| ,
+\end{equation*}
+which is the bound we wanted, with $\kappa = \frac14$.
+
+\emph{Step 3, expectation.} Since $\ell \ge 0$, keeping in the expectation only
+the cases where both conditions hold can only make it smaller. In these cases
+$\ell^{p/2} \ge 4^{-p}\|X_0\|^p$, and the independence of $t$ and $X_0$ lets us
+factor out the probability $P$ of the first condition. Hence
+\begin{equation*}
+    \mathbb{E}[\ell^{p/2}] \ge \frac{P}{4^p}\,
+    \mathbb{E}\big[\|X_0\|^p\,\mathbf{1}_{\{\|X_0\| \ge 4c\}}\big] .
+\end{equation*}
+Finally, $\mathbb{E}\|X_0\|^p$ splits into the part where $\|X_0\| < 4c$, which
+is at most $(4c)^p$, and the part where $\|X_0\| \ge 4c$, which is the
+expectation on the right. If $\mathbb{E}\|X_0\|^p = \infty$, this second part
+must be infinite, and so is $\mathbb{E}[\ell^{p/2}]$.
+\hfill$\blacksquare$
+
+\section{Details of the Source Experiments}
+\label{app:sources_loss}
+
+Each source is sampled coordinatewise and rescaled so that its interquartile
+range matches that of $\mathcal{N}(0,1)$. The scale factor is
+$0.6745/q_{0.75}$, where $q_{0.75}$ is the upper quartile of the standard
+source. It equals $0.9731$ for Laplace, $0.9282$ for $t_5$, $0.8818$ for $t_3$
+and $0.6745$ for Cauchy. The code is in \texttt{experiments\_sources.py}.
+
+Table~\ref{tab:sources_seeds} reports the results of every seed. Gaussian,
+Laplace and $t_5$ are stable across seeds, $t_3$ always shows mild spikes and a
+few escaped samples, while the Cauchy source varies by orders of magnitude from
+one seed to another, as expected from a training whose expected loss is not
+finite. Figure~\ref{fig:sources_loss} shows the training loss of every seed,
+and Figure~\ref{fig:sources_seeds} the generated samples of seeds 1 and 2.
+
+\begin{table}[H]
+\centering
+\caption{Results of each seed on the 2D bimodal dataset.}
+\label{tab:sources_seeds}
+\small
+\begin{tabular}{lcccc}
+\toprule
+Source & Seed & $D$ & Escape (\%) & Loss spikes \\
+\midrule
+\multirow{3}{*}{Gaussian} & 0 & 0.18 & 0.00 & 1.31 \\
+                          & 1 & 0.25 & 0.00 & 1.32 \\
+                          & 2 & 0.22 & 0.00 & 1.29 \\
+\midrule
+\multirow{3}{*}{Laplace}  & 0 & 0.15 & 0.00 & 1.49 \\
+                          & 1 & 0.22 & 0.00 & 1.39 \\
+                          & 2 & 0.13 & 0.00 & 1.41 \\
+\midrule
+\multirow{3}{*}{$t_5$}    & 0 & 0.20 & 0.00 & 1.36 \\
+                          & 1 & 0.18 & 0.00 & 1.45 \\
+                          & 2 & 0.18 & 0.02 & 1.34 \\
+\midrule
+\multirow{3}{*}{$t_3$}    & 0 & 0.21 & 0.06 & 3.82 \\
+                          & 1 & 0.14 & 0.12 & 2.61 \\
+                          & 2 & 0.31 & 0.20 & 6.72 \\
+\midrule
+\multirow{3}{*}{Cauchy}   & 0 & 2.00 & 3.70  & $5.4\cdot10^4$ \\
+                          & 1 & 0.96 & 5.64  & $9.7\cdot10^6$ \\
+                          & 2 & 1.58 & 11.56 & $5.1\cdot10^5$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[h]
+\centering
+\includegraphics[width=0.85\textwidth]{sections/images/sources_loss_seeds.pdf}
+\caption{Training loss for each source and seed (log scale). Sources with
+$\mathbb{E}\|X_0\|^4 < \infty$ give a smooth loss, $t_3$ shows occasional
+spikes and the Cauchy loss is dominated by them.}
+\label{fig:sources_loss}
+\end{figure*}
+
+\begin{figure*}[h]
+\centering
+\begin{subfigure}{\textwidth}
+    \centering
+    \includegraphics[width=0.7\textwidth]{sections/images/sources_generated_seed1.pdf}
+    \caption{Seed 1.}
+\end{subfigure}
+\begin{subfigure}{\textwidth}
+    \centering
+    \includegraphics[width=0.7\textwidth]{sections/images/sources_generated_seed2.pdf}
+    \caption{Seed 2.}
+\end{subfigure}
+\caption{Samples after 100 Euler steps for seeds 1 and 2 (grey: data;
+dashed: $\|x\| = 4$). The behaviour of each source is the same as for seed 0
+(Figure~\ref{fig:sources_generated}).}
+\label{fig:sources_seeds}
+\end{figure*}
