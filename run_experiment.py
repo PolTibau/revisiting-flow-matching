@@ -76,17 +76,13 @@ def run_experiment(
         if step % 500 == 0:
             print(f"Step {step:5d} | mean loss: {loss.item():10.4f} | loss var: {loss_vars[-1]:12.4f}")
 
-    
-    # TODO: rehacer experimentos con lo que queremos y sin IA xd
-
-    # --- 2. Diagnostics & Sampling ---
+    #  Diagnostics & Sampling
     model.eval()
     n_test = 5000
     x0_test = sample_p0(p0, n_test, dim, device)
     x1_true = sample_dist(dataset, n_test, dim, device)
     mean_x1 = x1_true.mean(dim=0, keepdim=True)
 
-    # 1-step Euler collapse + median metric D
     with torch.no_grad():
         t0 = torch.zeros((n_test, 1), device=device)
         v0 = model(x0_test, t0)
@@ -98,17 +94,10 @@ def run_experiment(
         x1_gen = solve_euler(model, x0_test, n_steps=nfe)
     elif solver == "midpoint":
         x1_gen = solve_midpoint(model, x0_test, n_steps=max(1, nfe // 2))
-    else:
-        raise ValueError(f"Unknown solver: {solver}")
 
     outlier_rate = (x1_gen.norm(dim=-1) > radius).float().mean().item()
-    print("--- Evaluation ---")
-    print(f"1-step Euler median error D:       {D_metric:.4f}")
-    print(f"1-step Euler std (collapse check): {x1_euler1.std(dim=0).mean().item():.4f}")
-    print(f"Tail escape P(||x1_gen|| > {radius}):  {100 * outlier_rate:.2f}%")
     last = torch.tensor(loss_means[-(steps // 3):])
     spike_ratio = (last.max() / last.median()).item()
-    print(f"Loss spikes (max/median, last third): {spike_ratio:.1f}")
 
     results = {
         "x1_true": x1_true.cpu(),
@@ -120,62 +109,8 @@ def run_experiment(
         "outlier_rate": outlier_rate,
         "spike_ratio": spike_ratio
     }
-    if not make_plot:
-        return results
-
-    # --- 3. Save vector PDF plot ---
-    os.makedirs("results", exist_ok=True)
-    tag = f"p0-{p0}_q-{dataset}_p1c-{p1_cond}_sig-{sigma_min}_t-{time_schedule}_{solver}_d{dim}"
-
-    fig, axes = plt.subplots(1, 2, figsize=(11, 4.2))
-
-    axes[0].plot(loss_means, label="Batch Mean Loss", alpha=0.8)
-    axes[0].plot(loss_vars, label="Batch Loss Variance", alpha=0.6)
-    axes[0].set_yscale("log")
-    axes[0].set_xlabel("Training step")
-    axes[0].set_title(f"Training Stability ({p0} -> {dataset})")
-    axes[0].legend()
-    axes[0].grid(True, alpha=0.3)
-
-    x1_true_np = x1_true.cpu().numpy()
-    x1_gen_np = x1_gen.cpu().numpy()
-    x1_e1_np = x1_euler1.cpu().numpy()
-
-    if dim == 1:
-        axes[1].hist(x1_true_np[:, 0], bins=60, range=(-8, 8), density=True, alpha=0.5, label="True q(x1)")
-        axes[1].hist(x1_gen_np[:, 0], bins=60, range=(-8, 8), density=True, alpha=0.5, label=f"Generated ({solver}, NFE={nfe})")
-        axes[1].axvline(mean_x1.item(), color="k", linestyle="--", label="E[X1]")
-        axes[1].set_title(f"1D Output | Escape (|x|>{radius}): {100 * outlier_rate:.2f}%")
-        axes[1].legend()
-    elif dim == 2:
-        axes[1].scatter(x1_true_np[:1500, 0], x1_true_np[:1500, 1], s=5, alpha=0.35, label="True q(x1)")
-        axes[1].scatter(x1_gen_np[:1500, 0], x1_gen_np[:1500, 1], s=5, alpha=0.35, label=f"Generated ({solver}, NFE={nfe})")
-        axes[1].scatter(x1_e1_np[:300, 0], x1_e1_np[:300, 1], s=8, alpha=0.6, label="1-step Euler")
-        axes[1].set_xlim(-6, 6)
-        axes[1].set_ylim(-6, 6)
-        axes[1].set_aspect("equal")
-        axes[1].set_title(f"2D Output | Escape (||x||>{radius}): {100 * outlier_rate:.2f}%")
-        axes[1].legend()
-
-    plt.tight_layout()
-    out_path = f"results/{tag}.pdf"
-    plt.savefig(out_path)
-    plt.close(fig)
-    print(f"Saved figure to {out_path}")
     return results
 
 
 if __name__ == "__main__":
-    # 1. Heavy-tailed priors -> bounded dataset
-    for prior in ["normal", "laplace", "student_t_5", "student_t_3", "cauchy"]:
-        run_experiment(p0=prior, dataset="bounded_ball", p1_cond="dirac", sigma_min=0.0, dim=1)
-
-    # 2. Skewed time sampling (weighting t -> 1) on Cauchy
-    run_experiment(p0="cauchy", dataset="bounded_ball", time_schedule="beta", beta_alpha=3.0, beta_beta=1.0, dim=1)
-
-    # 3. Reverse direction (Gaussian prior -> Cauchy dataset)
-    run_experiment(p0="normal", dataset="cauchy", dim=1)
-
-    # 4. Non-Gaussian conditional blob p1(. | x1): tiny vs. large sigma_min
-    run_experiment(p0="normal", dataset="bimodal", p1_cond="laplace", sigma_min=0.001, dim=2)
-    run_experiment(p0="normal", dataset="bimodal", p1_cond="laplace", sigma_min=0.5, dim=2)
+    results = run_experiment()
