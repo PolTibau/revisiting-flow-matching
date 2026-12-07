@@ -438,28 +438,38 @@ which is well defined for $x\neq z$ thanks to (iii).
 By looking at the premetric, of the most natural choices is the geodesic distance $d_g$, for which $\phi_t(x_0\mid z)$ is the constant-speed geodesic path from $x_0$ to $z$.
 Although $\mathcal{M}$ is curved, the tangent space $T_z\mathcal{M}$ at the
 data point $z$ is a flat vector space, where linear interpolation is well
-defined. The geodesic path is then obtained by
+defined. We define two maps: the \emph{logarithm map}
+$\log_z(x_0)\in T_z\mathcal{M}$ returns the tangent vector at $z$ pointing
+towards $x_0$ whose length is the geodesic distance $d_g(z,x_0)$. Conversely, the
+\emph{exponential map} $\exp_z(v)$ follows the geodesic starting at $z$ with
+initial velocity $v\in T_z\mathcal{M}$ for unit time. The geodesic path is then obtained by
 shrinking $\log_z(x_0)$ linearly in the tangent space and mapping it back to
 the manifold,
 \begin{equation}
     x_t = \phi_t(x_0\mid z) = \exp_z\!\big(\kappa(t)\,\log_z(x_0)\big),
 \end{equation}
 which satisfies $x_0=\exp_z(\log_z(x_0))$ at $t=0$ and $x_1=\exp_z(0)=z$ at
-$t=1$. More detailed information about this flow can be found in \ref{app:riemannian}.
+$t=1$. On manifolds where $\exp$ and $\log$ have closed-form expressions
+(hypersphere, hyperbolic space, torus), $x_t$ can be sampled directly, without
+simulating any ODE, so training remains simulation-free
+(Figure~\ref{fig:poincare}). For $\mathcal{M}=\mathbb{R}^n$ we have
+$\exp_z(v)=z+v$ and $\log_z(x_0)=x_0-z$, hence
+$x_t=z+(1-t)(x_0-z)=(1-t)x_0+tz$ with $\kappa(t)=1-t$, and we recover exactly
+the linear interpolant and the CFM loss of this report.
 
-\begin{figure}[t]
+\begin{figure}[!t]
 \centering
-\includegraphics[width=0.6\columnwidth]{sections/images/manifoldPath.png}
+\includegraphics[width=0.55\columnwidth]{sections/images/manifoldPath.png}
 \caption{Conditional vector field on a manifold: $u_t(x_t\mid z)$ lives in the
 tangent plane at $x_t$. Adapted from~\cite{chen2024riemannian}.}
 \label{fig:tangent}
 \end{figure}
 
-\begin{figure}[t]
+\begin{figure}[!t]
 \centering
-\includegraphics[width=0.9\columnwidth]{sections/images/PoincareDisk.png}
+\includegraphics[width=0.85\columnwidth]{sections/images/PoincareDisk.png}
 \caption{Hyperbolic space in the Poincar\'e disk. (a) Geodesic paths towards a
-fixed point. (b)--(c) Learned flow and samples of
-RFM. From~\cite{chen2024riemannian}.}
+fixed point. (b)--(c) Learned flow and samples of RFM.
+From~\cite{chen2024riemannian}.}
 \label{fig:poincare}
 \end{figure}
