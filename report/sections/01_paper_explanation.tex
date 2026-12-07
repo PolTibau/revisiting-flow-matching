@@ -125,49 +125,86 @@ Since $v_\theta(t,x)$ does not receive $z$ as input, minimising $\mathcal{L}_{\m
 \resizebox{\columnwidth}{!}{%
 \begin{tikzpicture}[
     >=Stealth,
-    noise/.style={circle, fill=black!80, inner sep=1.5pt},
-    datapoint/.style={circle, fill=black, inner sep=1.6pt},
-    traj1/.style={->, thick, blue!75!black, opacity=0.85},
-    traj2/.style={->, thick, red!75!black, opacity=0.85},
-    traj3/.style={->, thick, teal!80!black, opacity=0.85}
+    noise/.style={circle, fill=black!85, inner sep=1.5pt},
+    datapoint/.style={circle, fill=black, inner sep=1.4pt},
+    traj/.style={-{Stealth[length=4.2pt, width=3.1pt]}, line width=0.72pt, opacity=0.88}
 ]
-\draw[fill=gray!8, draw=gray!60, thick] (0, 0) circle (1.30cm);
-\node[font=\footnotesize] at (0, -1.70) {$p_0 = \mathcal{N}(0, I_n)$};
-\draw[fill=gray!6, draw=gray!50, thick, dashed] (4.55, 0) ellipse (1.65cm and 2.00cm);
-\node[font=\footnotesize, align=center] at (4.55, -2.40) {Data distribution\\($z \sim q$)};
+\def\R{1.28}
+\def\r{0.36}
+\pgfmathsetmacro{\smin}{\r/\R}
 
-\coordinate (z1) at (3.95, 1.05);
-\draw[fill=blue!12, draw=blue!70!black, thick] (z1) circle (0.38cm);
-\node[datapoint, label={[blue!70!black, font=\scriptsize]above:$z^{(1)}$}] at (z1) {};
-\node[font=\tiny, blue!70!black] at (3.95, 1.65) {$\mathcal{N}(z^{(1)}, \sigma_{\min}^2 I_n)$};
+% Helper macro: draw exact tangent transport cone from C_0=(0,0,R) to C_i=(cx,cy,r)
+\newcommand{\drawcone}[3]{%
+    \pgfmathsetmacro{\cx}{#1}%
+    \pgfmathsetmacro{\cy}{#2}%
+    \pgfmathsetmacro{\dist}{veclen(\cx,\cy)}%
+    \pgfmathsetmacro{\th}{atan2(\cy,\cx)}%
+    \pgfmathsetmacro{\al}{acos((\R-\r)/\dist)}%
+    \pgfmathsetmacro{\thp}{\th+\al}%
+    \pgfmathsetmacro{\thm}{\th-\al}%
+    \pgfmathsetmacro{\tixp}{\cx+\r*cos(\thp)}%
+    \pgfmathsetmacro{\tiyp}{\cy+\r*sin(\thp)}%
+    \pgfmathsetmacro{\tixm}{\cx+\r*cos(\thm)}%
+    \pgfmathsetmacro{\tiym}{\cy+\r*sin(\thm)}%
+    \fill[#3!55, fill opacity=0.10]
+        (\thp:\R) -- (\tixp,\tiyp)
+        arc[start angle=\thp, end angle=\thm, radius=\r]
+        -- (\thm:\R)
+        arc[start angle=\thm, end angle=\thp-360, radius=\R] -- cycle;
+    \draw[#3!65!black, opacity=0.40, thin, densely dashed] (\thp:\R) -- (\tixp,\tiyp);
+    \draw[#3!65!black, opacity=0.40, thin, densely dashed] (\thm:\R) -- (\tixm,\tiym);
+}
 
-\coordinate (z2) at (4.00, -1.05);
-\draw[fill=red!12, draw=red!70!black, thick] (z2) circle (0.38cm);
-\node[datapoint, label={[red!70!black, font=\scriptsize]below:$z^{(2)}$}] at (z2) {};
-\node[font=\tiny, red!70!black] at (4.00, -1.65) {$\mathcal{N}(z^{(2)}, \sigma_{\min}^2 I_n)$};
+% --- Base source & target regions ---
+\fill[gray!5] (0, 0) circle (\R cm);
+\draw[fill=gray!6, draw=gray!50, thick, dashed] (4.85, 0) ellipse (1.78cm and 2.05cm);
+\node[font=\footnotesize] at (0, -1.72) {$p_0 = \mathcal{N}(0, I_n)$};
+\node[font=\footnotesize, align=center] at (4.85, -2.45) {Data distribution\\($z \sim q$)};
 
-\coordinate (z3) at (5.35, 0.05);
-\draw[fill=teal!12, draw=teal!75!black, thick] (z3) circle (0.38cm);
-\node[datapoint, label={[teal!75!black, font=\scriptsize]above:$z^{(3)}$}] at (z3) {};
-\node[font=\tiny, teal!75!black] at (5.35, -0.55) {$\mathcal{N}(z^{(3)}, \sigma_{\min}^2 I_n)$};
+% --- Target coordinates ---
+\def\zxA{4.15} \def\zyA{1.12}
+\def\zxB{4.20} \def\zyB{-1.12}
+\def\zxC{5.55} \def\zyC{0.05}
 
-\node[noise] (x1a) at (-0.38, -0.62) {};
-\node[noise] (x1b) at (0.30, -0.80) {};
-\draw[traj1] (x1a) -- (3.80, 1.15);
-\draw[traj1] (x1b) -- (4.10, 0.92);
+% --- Shaded conditional transport cones (full p_0 -> each target ball) ---
+\drawcone{\zxA}{\zyA}{blue}
+\drawcone{\zxB}{\zyB}{red}
+\drawcone{\zxC}{\zyC}{teal}
 
-\node[noise] (x2a) at (-0.34, 0.75) {};
-\node[noise] (x2b) at (0.34, 0.58) {};
-\draw[traj2] (x2a) -- (3.85, -0.92);
-\draw[traj2] (x2b) -- (4.15, -1.18);
+% --- Re-draw crisp source boundary over cones ---
+\draw[draw=gray!65, thick] (0, 0) circle (\R cm);
 
-\node[noise] (x3a) at (-0.52, 0.10) {};
-\node[noise] (x3b) at (0.12, -0.12) {};
-\draw[traj3] (x3a) -- (5.20, 0.18);
-\draw[traj3] (x3b) -- (5.48, -0.10);
+% --- Target balls N(z^(i), sigma_min^2 I_n) ---
+\draw[fill=blue!12, draw=blue!70!black, thick] (\zxA, \zyA) circle (\r cm);
+\draw[fill=red!12,  draw=red!70!black,  thick] (\zxB, \zyB) circle (\r cm);
+\draw[fill=teal!12, draw=teal!75!black, thick] (\zxC, \zyC) circle (\r cm);
+
+% --- Shared noise samples spanning all of p_0 ---
+\foreach \xx/\yy in {0.12/0.90, -0.68/0.00, 0.12/-0.90} {
+    \draw[traj, blue!75!black] (\xx, \yy) -- ({\zxA + \smin*\xx}, {\zyA + \smin*\yy});
+    \draw[traj, red!75!black]  (\xx, \yy) -- ({\zxB + \smin*\xx}, {\zyB + \smin*\yy});
+    \draw[traj, teal!80!black] (\xx, \yy) -- ({\zxC + \smin*\xx}, {\zyC + \smin*\yy});
+}
+
+% --- Draw noise points and target centres on top of arrows ---
+\node[noise] at (0.12, 0.90) {};
+\node[noise, label={[black!85, font=\scriptsize, inner sep=1.5pt]left:$x_0$}] at (-0.68, 0.00) {};
+\node[noise] at (0.12, -0.90) {};
+
+\node[datapoint] at (\zxA, \zyA) {};
+\node[font=\scriptsize, blue!70!black, anchor=west] at ({\zxA + \r + 0.02}, \zyA) {$z^{(1)}$};
+\node[font=\tiny, blue!70!black] at (4.90, 1.70) {$\mathcal{N}(z^{(1)}, \sigma_{\min}^2 I_n)$};
+
+\node[datapoint] at (\zxB, \zyB) {};
+\node[font=\scriptsize, red!70!black, anchor=west] at ({\zxB + \r + 0.02}, \zyB) {$z^{(2)}$};
+\node[font=\tiny, red!70!black] at (4.90, -1.70) {$\mathcal{N}(z^{(2)}, \sigma_{\min}^2 I_n)$};
+
+\node[datapoint] at (\zxC, \zyC) {};
+\node[font=\scriptsize, teal!75!black, anchor=west] at ({\zxC + \r + 0.02}, \zyC) {$z^{(3)}$};
+\node[font=\tiny, teal!75!black] at (5.48, 0.70) {$\mathcal{N}(z^{(3)}, \sigma_{\min}^2 I_n)$};
 \end{tikzpicture}%
 }
-\caption{Conditional vs. marginal trajectories. Conditioned on a specific data sample $z^{(i)}$, trajectories mapping $p_0 = \mathcal{N}(0, I_n)$ to $p_1(\cdot \mid z^{(i)}) = \mathcal{N}(z^{(i)}, \sigma_{\min}^2 I_n)$ (same colour) do not intersect, preserving conditional injectivity, whereas marginal paths across $z^{(i)} \neq z^{(j)}$ still cross.}
+\caption{Conditional vs.\ marginal trajectories. For each data sample $z^{(i)}$, the conditional OT flow contracts the entire source $p_0 = \mathcal{N}(0, I_n)$ onto $p_1(\cdot \mid z^{(i)}) = \mathcal{N}(z^{(i)}, \sigma_{\min}^2 I_n)$ (shaded cones) without self-intersections (same colour), whereas marginal paths across distinct targets $z^{(i)} \neq z^{(j)}$ still cross.}
 \label{fig:conditional_vs_marginal}
 \end{figure}
 

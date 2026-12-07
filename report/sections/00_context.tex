@@ -12,9 +12,9 @@ One of the most natural ways to learn this map is to parameterise a deterministi
 \begin{equation}
     \log p_1(x_1) = \log p_0(x_0) - \log \left| \det \frac{\partial f}{\partial x_0} \right|, \quad x_0 = f^{-1}(x_1).
 \end{equation}
-To make this tractable, \emph{Normalizing Flows (NFs)}~\cite{rezende2015variational} build $f = f_K \circ \dots \circ f_1$ as a composition of simple bijective layers. The main drawback is that evaluating the determinant of a general $D \times D$ Jacobian matrix costs $\mathcal{O}(D^3)$ in the data dimension $D$. To keep this computation cheap (linear in $D$), NFs restrict each layer to a very specific functional form whose Jacobian determinant can be computed directly, which strongly limits the architecture and its expressivity.
+To make this tractable, \emph{Normalizing Flows (NFs)}~\cite{rezende2015variational} compose $K$ simple bijective layers, $f = f_K \circ \dots \circ f_1$. Computing a general $D \times D$ Jacobian determinant costs $\mathcal{O}(D^3)$; keeping it linear in $D$ restricts each layer to special forms, strongly limiting architecture and expressivity.
 
-These constraints were removed by \emph{Neural ODEs}~\cite{chen2018neural}, which generalise residual networks~\cite{he2016deep} to continuous time. Instead of stacking $K$ discrete layers, a neural network $v_\theta(t, x)$ predicts a velocity field, and the transport map $\phi_t$ is obtained by integrating the ordinary differential equation (ODE):
+\emph{Neural ODEs}~\cite{chen2018neural} lift these constraints by generalising residual networks~\cite{he2016deep} to continuous time: instead of $K$ discrete layers, a network $v_\theta(t, x)$ defines a velocity field whose ODE gives the transport map $\phi_t$:
 \begin{equation}
     \frac{d}{dt} x(t) = v_\theta\big(t, x(t)\big), \qquad x(0) = x_0 \sim p_0.
 \end{equation}
