@@ -43,6 +43,14 @@ Using the identity $\det(c I_n) = c^n$ and substituting into the standard Gaussi
 \section{Laguerre-Cells Deduction}
 \label{Laguerre cells}
 
+\begin{figure}[t!]
+    \centering
+    \includegraphics[width=0.92\columnwidth]{sections/images/laguerre_cells_real.pdf}
+    \caption{Exact Laguerre partition of $\mathbb{R}^2$ induced by $p_0 = \mathcal{N}(0, I_2)$ for $N=5$ target data points $z^{(1)}, \dots, z^{(5)}$.}
+    \label{fig:laguerre_cells_real}
+\end{figure}
+
+
 We first introduce the Kantorovich OT problem to obtain its dual:
 \begin{equation}
     \mathcal{L}_c(\alpha, \beta) = \min_{\pi \in \Pi(\alpha, \beta)} \int c(x, y) \, d\pi(x, y),
@@ -485,3 +493,24 @@ dashed: $\|x\| = 4$). The behaviour of each source is the same as for seed 0
 (Figure~\ref{fig:sources_generated}).}
 \label{fig:sources_seeds}
 \end{figure*}
+
+\section{More about the Riemannian Geodesic Flow}\l
+\label{app:riemannian}
+We define two maps: the \emph{logarithm map}
+$\log_z(x_0)\in T_z\mathcal{M}$ returns the tangent vector at $z$ pointing
+towards $x_0$ whose length is the geodesic distance $d_g(z,x_0)$. Conversely, the
+\emph{exponential map} $\exp_z(v)$ follows the geodesic starting at $z$ with
+initial velocity $v\in T_z\mathcal{M}$ for unit time. The geodesic path is then obtained by
+shrinking $\log_z(x_0)$ linearly in the tangent space and mapping it back to
+the manifold,
+\begin{equation}
+    x_t = \phi_t(x_0\mid z) = \exp_z\!\big(\kappa(t)\,\log_z(x_0)\big),
+\end{equation}
+which satisfies $x_0=\exp_z(\log_z(x_0))$ at $t=0$ and $x_1=\exp_z(0)=z$ at
+$t=1$. On manifolds where $\exp$ and $\log$ have closed-form expressions
+(hypersphere, hyperbolic space, torus), $x_t$ can be sampled directly, without
+simulating any ODE, so training remains simulation-free
+(Figure~\ref{fig:poincare}). For $\mathcal{M}=\mathbb{R}^n$ we have
+$\exp_z(v)=z+v$ and $\log_z(x_0)=x_0-z$, hence
+$x_t=z+(1-t)(x_0-z)=(1-t)x_0+tz$ with $\kappa(t)=1-t$, and we recover exactly
+the linear interpolant and the CFM loss of this report.

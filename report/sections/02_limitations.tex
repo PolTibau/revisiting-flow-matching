@@ -32,13 +32,6 @@ where each cell $V_j$ has the noise points associated to $z_j$, and carries prob
 
 \begin{figure}[t!]
     \centering
-    \includegraphics[width=0.92\columnwidth]{sections/images/laguerre_cells_real.pdf}
-    \caption{Exact Laguerre partition of $\mathbb{R}^2$ induced by $p_0 = \mathcal{N}(0, I_2)$ for $N=5$ target data points $z^{(1)}, \dots, z^{(5)}$.}
-    \label{fig:laguerre_cells_real}
-\end{figure}
-
-\begin{figure}[t!]
-    \centering
     \resizebox{\columnwidth}{!}{%
     \begin{tikzpicture}[
         >=Stealth,
@@ -388,3 +381,86 @@ Table~\ref{tab:sources} and Figure~\ref{fig:sources_generated} confirm the three
 
 \subsubsection{Conclusions}
 Changing the source distribution is possible when the context requires it, although we saw that violating certain conditions degrades the performance of the model. While the source is irrelevant at $t=0$ and its tails are only rescaled by $1-t$ along the probability path, at the end a Lipschitz network cannot perform the remaining compression, so heavy tails survive into the samples and make training unstable. In practice, a source should satisfy $\mathbb{E}\|X_0\|^4 < \infty$, to keep the loss stable, and have tails no heavier than the data, to avoid spurious samples. For Student's $t_\nu$ this means $\nu > 4$, in agreement with $t_5$ behaving like the Gaussian while $t_3$ already shows spikes. Conversely, we expect that when the data are heavy-tailed, a Gaussian source cannot produce them, since the network would need to learn a decompression large enough to reach samples far from the modes. Finally, our study is limited to a 2D toy problem, a Lipschitz MLP, only 3 seeds and no gradient clipping, which could mitigate the spikes.
+
+\subsection{Data on non-Euclidean domains}
+\label{sec:manifolds}
+While generative models have recently made great advances in
+fitting data distributions in Euclidean spaces, there are still chal-
+lenges in dealing with data residing in non-Euclidean spaces,
+specifically on general manifolds. Throughout this report we have assumed that data live in $\mathbb{R}^n$.
+
+This is a limitation, since in many applications data lie on non-Euclidean
+domains (spheres, tori, geospatial data), and models must be adapted to
+these spaces. The standard extension of Flow Matching to this setting is
+Riemannian Flow Matching (RFM)~\cite{chen2024riemannian}, which we briefly
+describe.
+
+Let $\mathcal{M}$ be a complete, connected smooth Riemannian manifold with
+metric $g$, and let $q$ and $p_0$ be probability densities on $\mathcal{M}$.
+Two changes are needed in the CFM loss. First, $v_\theta(t,x)$ must output
+vectors in the tangent space $T_x\mathcal{M}$ (Figure~\ref{fig:tangent}).
+Second, the error is measured with the Riemannian norm,
+\begin{equation}
+    \mathcal{L}_{\mathrm{RCFM}}(\theta) =
+    \mathbb{E}_{t,\, z \sim q,\, x_0 \sim p_0}
+    \big\| v_\theta(t, x_t) - u_t(x_t \mid z) \big\|_g^2,
+    \qquad x_t = \phi_t(x_0 \mid z).
+\end{equation}
+
+The real difficulty is the conditional flow $\phi_t(x_0\mid z)$: the
+interpolant $(1-t)x_0 + tz$ we have used during the report takes advantage of the vector space structure of $\mathbb{R}^n$, and in general there is no such straight path on
+$\mathcal{M}$.
+
+RFM bypasses this by building the flow from an auxiliary premetric
+$d:\mathcal{M}\times\mathcal{M}\to\mathbb{R}$, which measures how close $x$ is
+to $z$ and must satisfy, for all $x,y\in\mathcal{M}$:
+(i) $d(x,y)\ge 0$; (ii) $d(x,y)=0$ if and only if $x=y$; and (iii)
+$\nabla d(x,y)\neq 0$ whenever $x\neq y$, with $\nabla=\nabla_x$ the
+Riemannian gradient. Unlike a distance, no symmetry or triangle inequality is
+required. Recall that property (ii) makes $z$ the only point with zero premetric. Hence, the idea consists in designing a flow whose premetric with to z decreases with respect to the premetric between the initial sample and z. Given a differentiable
+decreasing scheduler $\kappa(t)$ with $\kappa(0)=1$ and $\kappa(1)=0$, we make the
+conditional flow decrease the premetric to $z$ at the rate
+prescribed by $\kappa$,
+\begin{equation}
+    d\big(\phi_t(x_0\mid z),\, z\big) = \kappa(t)\, d(x_0, z).
+    \label{eq:premetric_flow}
+\end{equation}
+At $t=1$ this gives $d(\phi_1(x_0\mid z),z)=0$, so by (ii) every point is
+transported to $z$. Among all vector fields generating a flow that satisfies
+this condition, the one of minimal norm is
+\begin{equation}
+    u_t(x\mid z) = \frac{d\log\kappa(t)}{dt}\; d(x,z)\;
+    \frac{\nabla d(x,z)}{\|\nabla d(x,z)\|_g^2},
+    \label{eq:rfm_field}
+\end{equation}
+which is well defined for $x\neq z$ thanks to (iii).
+
+\vspace{0.5em}
+By looking at the premetric, of the most natural choices is the geodesic distance $d_g$, for which $\phi_t(x_0\mid z)$ is the constant-speed geodesic path from $x_0$ to $z$.
+Although $\mathcal{M}$ is curved, the tangent space $T_z\mathcal{M}$ at the
+data point $z$ is a flat vector space, where linear interpolation is well
+defined. The geodesic path is then obtained by
+shrinking $\log_z(x_0)$ linearly in the tangent space and mapping it back to
+the manifold,
+\begin{equation}
+    x_t = \phi_t(x_0\mid z) = \exp_z\!\big(\kappa(t)\,\log_z(x_0)\big),
+\end{equation}
+which satisfies $x_0=\exp_z(\log_z(x_0))$ at $t=0$ and $x_1=\exp_z(0)=z$ at
+$t=1$. More detailed information about this flow can be found in \ref{app:riemannian}.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.6\columnwidth]{sections/images/manifoldPath.png}
+\caption{Conditional vector field on a manifold: $u_t(x_t\mid z)$ lives in the
+tangent plane at $x_t$. Adapted from~\cite{chen2024riemannian}.}
+\label{fig:tangent}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.9\columnwidth]{sections/images/PoincareDisk.png}
+\caption{Hyperbolic space in the Poincar\'e disk. (a) Geodesic paths towards a
+fixed point. (b)--(c) Learned flow and samples of
+RFM. From~\cite{chen2024riemannian}.}
+\label{fig:poincare}
+\end{figure}
