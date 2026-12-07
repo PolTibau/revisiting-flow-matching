@@ -416,10 +416,7 @@ to $z$ and must satisfy, for all $x,y\in\mathcal{M}$:
 (i) $d(x,y)\ge 0$; (ii) $d(x,y)=0$ if and only if $x=y$; and (iii)
 $\nabla d(x,y)\neq 0$ whenever $x\neq y$, with $\nabla=\nabla_x$ the
 Riemannian gradient. Unlike a distance, no symmetry or triangle inequality is
-required. Recall that property (ii) makes $z$ the only point with zero premetric. Hence, the idea consists in designing a flow whose premetric with to z decreases with respect to the premetric between the initial sample and z. Given a differentiable
-decreasing scheduler $\kappa(t)$ with $\kappa(0)=1$ and $\kappa(1)=0$, we make the
-conditional flow decrease the premetric to $z$ at the rate
-prescribed by $\kappa$,
+required. Recall that property~(ii) ensures that $z$ is the unique point with zero premetric. The goal is therefore to design a conditional flow whose premetric to $z$ contracts monotonically relative to its initial value. Given a differentiable decreasing schedule $\kappa(t)$ with $\kappa(0)=1$ and $\kappa(1)=0$, we impose that the premetric to $z$ decays at the rate prescribed by $\kappa$:
 \begin{equation}
     d\big(\phi_t(x_0\mid z),\, z\big) = \kappa(t)\, d(x_0, z).
     \label{eq:premetric_flow}
