@@ -156,7 +156,6 @@ using the Hungarian algorithm in $\mathcal{O}(B^3)$ time (or Sinkhorn in $\mathc
 
 These are different ways to couple noise with data, each one with its own trade-offs, but it seems quite clear then putting some effort into preprocessing complex couplings can significantly improve the quality of the learned vector field and the speed of inference. During the experiments (Appendix \ref{sec:experiments}), we conclude that mini-batch OT offers the best practical trade-off: runs faster than semidiscrete OT, reduces $\mathcal{C}(\pi)$ and yields great two-step generation quality results. Even a modest batch size (\textbf{MB-OT ($B=16$)}) already performs significantly better than independent coupling, and larger batch sizes (\textbf{MB-OT ($B=64$)}) yield near-optimal results.
 
-
 \begin{figure}[t]
 \centering
 \resizebox{\columnwidth}{!}{%
@@ -176,13 +175,13 @@ These are different ways to couple noise with data, each one with its own trade-
 \draw[fill=gray!6, draw=gray!50, thick, dashed] (4.65, 0) ellipse (1.75cm and 2.15cm);
 \node[font=\footnotesize, align=center] at (4.65, -2.55) {Mini-batch data\\($z^{(i)} \sim q$)};
 
-% --- 6 Puntos de ruido x_0^(1..6) ordenados de arriba hacia abajo ---
-\coordinate (x1) at (-0.15,  1.05);
-\coordinate (x2) at ( 0.40,  0.63);
-\coordinate (x3) at (-0.42,  0.21);
-\coordinate (x4) at ( 0.35, -0.21);
-\coordinate (x5) at (-0.35, -0.63);
-\coordinate (x6) at ( 0.20, -1.05);
+% --- 6 Puntos de ruido: 4 agrupados arriba (x1..x4) y 2 separados abajo (x5, x6) ---
+\coordinate (x1) at (-0.50,  0.80);
+\coordinate (x2) at ( 0.05,  0.62);
+\coordinate (x3) at (-0.55,  0.30);
+\coordinate (x4) at ( 0.05,  0.12);
+\coordinate (x5) at (-0.45, -0.55);
+\coordinate (x6) at ( 0.50, -1.00);
 
 % --- 6 Puntos z^(i) DESORDENADOS espacialmente y sus bolas N(z^(i), \sigma_{min}^2 I_n) ---
 \coordinate (z4) at (3.95,  1.32);
@@ -226,13 +225,13 @@ These are different ways to couple noise with data, each one with its own trade-
 \draw[traj] (x5) -- (y3);
 \draw[traj] (x6) -- (y5);
 
-% --- Nodos y etiquetas de ruido ---
+% --- Nodos y etiquetas de ruido (posiciones ajustadas para que no se solapen) ---
 \node[noise, label={[black!85, font=\scriptsize]left:$x_0^{(1)}$}] at (x1) {};
-\node[noise, label={[black!85, font=\scriptsize]left:$x_0^{(2)}$}] at (x2) {};
+\node[noise, label={[black!85, font=\scriptsize]above:$x_0^{(2)}$}] at (x2) {};
 \node[noise, label={[black!85, font=\scriptsize]left:$x_0^{(3)}$}] at (x3) {};
-\node[noise, label={[black!85, font=\scriptsize]left:$x_0^{(4)}$}] at (x4) {};
+\node[noise, label={[black!85, font=\scriptsize]below:$x_0^{(4)}$}] at (x4) {};
 \node[noise, label={[black!85, font=\scriptsize]left:$x_0^{(5)}$}] at (x5) {};
-\node[noise, label={[black!85, font=\scriptsize]left:$x_0^{(6)}$}] at (x6) {};
+\node[noise, label={[black!85, font=\scriptsize]below:$x_0^{(6)}$}] at (x6) {};
 
 \foreach \q in {y4, y2, y6, y1, y3, y5} {
     \node[samplept] at (\q) {};
@@ -240,7 +239,7 @@ These are different ways to couple noise with data, each one with its own trade-
 
 \end{tikzpicture}%
 }
-\caption{Mini-batch OT coupling ($B=6$). Ordered noise samples $x_0^{(1)}, \dots, x_0^{(6)} \sim \mathcal{N}(0, I_n)$ and randomly indexed data samples $z^{(1)}, \dots, z^{(6)} \sim q$ are drawn independently in a batch. Solving the discrete optimal assignment pairs each $x_0^{(k)}$ with the nearest Gaussian neighbourhood $\mathcal{N}(z^{(i)}, \sigma_{\min}^2 I_n)$, disentangling trajectories within the batch.}
+\caption{Mini-batch OT coupling ($B=6$). Ordered noise samples $x_0^{(1)}, \dots, x_0^{(6)} \sim \mathcal{N}(0, I_n)$ and randomly indexed data samples $z^{(1)}, \dots, z^{(6)} \sim q$ are drawn independently in a batch. Solving the discrete optimal assignment pairs each $x_0^{(k)}$ with the nearest Gaussian neighbourhood $\mathcal{N}(z^{(i)}, \sigma_{\min}^2 I_n)$}
 \label{fig:minibatch_ot_coupling}
 \end{figure}
 
