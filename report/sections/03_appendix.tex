@@ -173,19 +173,19 @@ Figure~\ref{fig:nfe2_qualitative} illustrates the generated samples and learnt O
 
 \subsection{Sample Quality vs. NFE}
 
-Figure~\ref{fig:w2_curves} tracks the empirical $W_2$ distance as the number of Euler steps increases from $\text{NFE}=1$ to $\text{NFE}=50$. Across all datasets, the independent coupling requires significantly more steps to converge, while OT-based couplings achieve near-optimal $W_2$ within one or two steps, resulting in nearly flat error curves. At $\text{NFE}=50$, however, the independent coupling remains fully competitive---achieving the lowest $W_2$ on \texttt{Two\_Moons} and \texttt{Checkerboard}, and matching SD-OT on \texttt{Bimodal} ($0.5461$ vs.\ $0.5442$). This confirms that the primary benefit of OT couplings lies in few-step generation rather than asymptotic many-step accuracy.
+Figure~\ref{fig:w2_curves} tracks the empirical $W_2$ distance as the number of Euler steps increases from $\text{NFE}=1$ to $\text{NFE}=50$. Across all datasets, the independent coupling requires significantly more steps to converge, while OT-based couplings achieve near-optimal $W_2$ within one or two steps, resulting in nearly flat error curves. At $\text{NFE}=50$, however, the independent coupling remains fully competitive---achieving the lowest $W_2$ on \texttt{Two\_Moons} and \texttt{Checkerboard}, and matching SD-OT on \texttt{Bimodal} ($0.5461$ vs.\ $0.5442$). This confirms that the primary benefit of OT couplings lies in few-step generation rather than many-step accuracy.
 
-{\sloppy An instructive failure mode appears on \texttt{Two\_Moons} and \texttt{Checkerboard}: although \textbf{SD-OT} drives $\mathcal{C}(\pi)$ down to $\approx 0.01$ and achieves near-unit straightness, its empirical $W_2$ degrades ($1.0468$ and $0.9344$) compared to \textbf{MB-OT ($B=128$)} ($0.6562$ and $0.7390$). We attribute this to two factors:\par}
+{\sloppy An interesting failure appears on \texttt{Two\_Moons} and \texttt{Checkerboard}: although \textbf{SD-OT} drives $\mathcal{C}(\pi)$ down to $\approx 0.01$ and achieves near-unit straightness, its empirical $W_2$ degrades ($1.0468$ and $0.9344$) compared to \textbf{MB-OT ($B=128$)} ($0.6562$ and $0.7390$). We attribute this to two factors:\par}
 \begin{enumerate}
-    \item \textbf{Boundary discontinuities:} Across Laguerre cell boundaries, nearby noise points jump to distant targets $z^{(i)}$, rendering the optimal velocity field discontinuous and difficult for a smooth neural network to approximate on non-convex or disconnected supports.
-    \item \textbf{Dual potential mass imbalance:} Because the dual potentials $v^*$ are estimated numerically, the resulting cell masses only approximate $1/N$, causing certain target points $z^{(i)}$ to be over- or under-sampled.
+    \item \textbf{Boundary discontinuities:} Across Laguerre cell boundaries, nearby noise points jump to distant targets $z^{(i)}$, making the optimal velocity field discontinuous and difficult for a smooth neural network to approximate.
+    \item \textbf{Dual potential mass imbalance:} Because the dual potentials $v^*$ are estimated numerically, the resulting cell masses only approximate $1/N$, causing certain target points $z^{(i)}$ to be over or under-sampled.
 \end{enumerate}
 
 A natural way to alleviate these boundary discontinuities is to replace the hard Laguerre assignment with a soft probabilistic assignment based on distance to the cell boundaries. Specifically, replacing the $\arg\min$ with a softmax over the dual scores assigns each $x_0 \sim p_0$ to $z^{(i)}$ with probability
 \begin{equation}
     w_i(x_0) = \frac{\exp\big((v_i - \|x_0 - z^{(i)}\|^2)/\varepsilon\big)}{\sum_{k=1}^N \exp\big((v_k - \|x_0 - z^{(k)}\|^2)/\varepsilon\big)},
 \end{equation}
-where the potentials $v$ are calibrated so that each target point receives uniform marginal mass $1/N$. This corresponds to entropically regularised semi-discrete OT, where $\varepsilon > 0$ interpolates smoothly between exact SD-OT ($\varepsilon \to 0$) and the independent coupling ($\varepsilon \to \infty$), yielding a smooth optimal vector field with full path support at the cost of a small nonzero $\mathcal{C}(\pi_\varepsilon)$. We leave an empirical study of this regularised variant to future work. 
+where the potentials $v$ are calibrated so that each target point receives uniform marginal mass $1/N$. We leave an empirical study of this regularised variant to future work. 
 
 
 \begin{figure*}[t]
@@ -219,7 +219,7 @@ where the potentials $v$ are calibrated so that each target point receives unifo
     \label{fig:w2_curves}
 \end{figure*}
 
-Overall, \textbf{MB-OT ($B=128$)} offers the best practical trade-off: it reduces $\mathcal{C}(\pi)$ from $[3.43, 5.88]$ down to $\approx 0.14\text{--}0.19$, runs in under $10\,\text{s}$ ($20\times$ faster than SD-OT), preserves uniform target marginals by construction without dual optimisation instability, and delivers strong two-step sample quality across all four geometries. Even a modest batch size (\textbf{MB-OT ($B=16$)}) already captures most of the straightness gains over independent Flow Matching.
+Overall, \textbf{MB-OT ($B=128$)} offers the best practical trade-off: it reduces $\mathcal{C}(\pi)$ from $[3.43, 5.88]$ down to $\approx 0.14\text{--}0.19$, runs in under $10\,\text{s}$ ($20\times$ faster than SD-OT) and delivers strong two-step sample quality across all four geometries. Even a modest batch size (\textbf{MB-OT ($B=16$)}) already captures most of the straightness gains over independent Flow Matching.
 
 \section{Proofs for Section~\ref{sec:distributions}}
 \label{app:proofs}
