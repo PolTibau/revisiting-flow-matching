@@ -90,9 +90,9 @@ Once the optimal dual vector $v^*$ is found (for instance, via stochastic gradie
 \section{Independent, Mini-Batch OT, and Semi-Discrete OT Coupling Experiments}
 \label{sec:experiments}
 
-We evaluate four coupling strategies---\textbf{Independent}, \textbf{MB-OT ($B=16$)}, \textbf{MB-OT ($B=128$)}, and \textbf{SD-OT}---across four 2D synthetic benchmarks of increasing geometric complexity (\texttt{Bimodal}, \texttt{8\_Gaussians}, \texttt{Two\_Moons}, and \texttt{Checkerboard}) using an empirical target set of size $N = 1024$. To assess both theoretical flow properties and practical sampling efficiency, we report the quadratic transport cost $\mathbb{E}\|X_1 - X_0\|^2$, the irreducible target variance $\mathcal{C}(\pi)$, the trajectory straightness ratio ($\text{Straightness} \ge 1$, where $1.0$ denotes perfectly linear paths), the empirical $2$-Wasserstein distance $W_2$ at low ($\text{NFE}=2$) and high ($\text{NFE}=50$) Euler steps, and the total wall-clock runtime (including dual potential precomputation for SD-OT).
+We evaluate four coupling strategies---\textbf{Independent}, \textbf{MB-OT ($B=16$)}, \textbf{MB-OT ($B=128$)}, and \textbf{SD-OT}---across four 2D synthetic benchmarks of increasing geometric complexity (\texttt{Bimodal}, \texttt{8\_Gaussians}, \texttt{Two\_Moons}, and \texttt{Checkerboard}) using an empirical target set of size $N = 1024$. To assess theoretical flow properties, we report the quadratic transport cost $\mathbb{E}\|X_1 - X_0\|^2$, the irreducible target variance $\mathcal{C}(\pi)$, the trajectory straightness ratio ($\text{Straightness} \ge 1$, where $1.0$ denotes perfectly linear paths), the empirical $2$-Wasserstein distance $W_2$ at low ($\text{NFE}=2$) and high ($\text{NFE}=50$) Euler steps, and the total wall-clock runtime (including dual potential precomputation for SD-OT).
 
-\paragraph{Setup.} All methods share the same architecture, optimiser and training budget. The vector field $v_\theta(t, x)$ is an MLP that takes $(x, t)$ as input and has 4 linear layers (3 hidden layers of width 128 with SiLU activations). It is trained with Adam (learning rate $10^{-3}$) for 4000 steps, with $p_0 = \mathcal{N}(0, I_2)$ and $\sigma_{\min} = 10^{-4}$. The target set $Z$ consists of $N = 1024$ points sampled once from each benchmark, and all couplings use it. The training batch size is 128, except for MB-OT ($B=16$), where the batch size equals the mini-batch size. For SD-OT, the dual potentials are fitted once before training by stochastic gradient ascent (4500 iterations, 15000 noise samples per iteration), and this time is included in the total time. We use a single seed (42). 
+\paragraph{Setup.} All methods share the same architecture, optimiser and training budget. The vector field $v_\theta(t, x)$ is an MLP that takes $(x, t)$ as input and has 4 linear layers (3 hidden layers of width 128 with SiLU activations). It is trained with Adam (learning rate $10^{-3}$) for 4000 steps, with $p_0 = \mathcal{N}(0, I_2)$ and $\sigma_{\min} = 10^{-4}$. The target set $Z$ consists of $N = 1024$ points sampled once from each benchmark, and all couplings use it. The training batch size is 128, except for MB-OT ($B=16$), where the batch size equals the mini-batch size. For SD-OT, the dual potentials are fitted before training by stochastic gradient ascent, and this time is included in the total time. We use a single seed (42). 
 
 \smallskip
 \noindent We evaluate with an Euler solver and $\text{NFE} \in \{1, 2, 4, 8, 16, 50\}$, using the following metrics:
@@ -146,7 +146,7 @@ Table~\ref{tab:benchmark_results} summarises the quantitative metrics across all
 
 \subsection{Trajectory Straightness and Few-Step Generation ($\text{NFE}=2$)}
 
-Figure~\ref{fig:nfe2_qualitative} illustrates the generated samples and learnt ODE trajectories under two Euler steps ($\text{NFE}=2$). Under the \textbf{Independent} coupling, two steps are insufficient to recover the target support, and the sampled trajectories (red curves) exhibit pronounced curvature due to velocity averaging across intersecting paths.
+Figure~\ref{fig:nfe2_qualitative} illustrates the generated samples and learnt ODE trajectories under two Euler steps ($\text{NFE}=2$). Under the \textbf{Independent} coupling, two steps are insufficient to recover the target support, and the sampled trajectories (red curves) have a high curvature due to velocity averaging across intersecting paths.
 
 {\sloppy Conversely, introducing optimal transport couplings enables accurate sample generation in just two Euler steps, yielding nearly linear trajectories in the mini-batch regimes (Straightness $\approx 1.0005$--$1.0180$) and almost perfectly straight paths under SD-OT ($\approx 1.0003$--$1.0037$). The notable exception in sample quality is SD-OT on \texttt{Two\_Moons} and \texttt{Checkerboard}, which we analyse next.\par}
 
@@ -181,15 +181,15 @@ Figure~\ref{fig:nfe2_qualitative} illustrates the generated samples and learnt O
 
 \subsection{Sample Quality vs. NFE}
 
-Figure~\ref{fig:w2_curves} tracks the empirical $W_2$ distance as the number of Euler steps increases from $\text{NFE}=1$ to $\text{NFE}=50$. Across all datasets, the independent coupling requires significantly more steps to converge, while OT-based couplings achieve near-optimal $W_2$ within one or two steps, resulting in nearly flat error curves. At $\text{NFE}=50$, however, the independent coupling remains fully competitive---achieving the lowest $W_2$ on \texttt{Two\_Moons} and \texttt{Checkerboard}, and matching SD-OT on \texttt{Bimodal} ($0.5461$ vs.\ $0.5442$). This confirms that the primary benefit of OT couplings lies in few-step generation rather than many-step accuracy.
+Figure~\ref{fig:w2_curves} tracks the $W_2$ distance as the number of Euler steps increases from $\text{NFE}=1$ to $\text{NFE}=50$. Across all datasets, the independent coupling requires significantly more steps to converge, while OT-based couplings achieve very low $W_2$ within one or two steps, resulting in nearly flat error curves. At $\text{NFE}=50$, however, the independent coupling remains competitive---achieving the lowest $W_2$ on \texttt{Two\_Moons} and \texttt{Checkerboard}, and matching SD-OT on \texttt{Bimodal} ($0.5461$ vs.\ $0.5442$). This confirms that the primary benefit of OT couplings is few-step generation rather than many-step accuracy.
 
 {\sloppy An interesting failure appears on \texttt{Two\_Moons} and \texttt{Checkerboard}: although \textbf{SD-OT} drives $\mathcal{C}(\pi)$ down to $\approx 0.01$ and achieves near-unit straightness, its empirical $W_2$ degrades ($1.0468$ and $0.9344$) compared to \textbf{MB-OT ($B=128$)} ($0.6562$ and $0.7390$). We attribute this to two factors:\par}
 \begin{enumerate}
-    \item \textbf{Boundary discontinuities:} Across Laguerre cell boundaries, nearby noise points jump to distant targets $z^{(i)}$, making the optimal velocity field discontinuous and difficult for a smooth neural network to approximate.
+    \item \textbf{Boundary discontinuities:} Across Laguerre cell boundaries, noise points from different cells jump to distant targets $z^{(i)}$, making the optimal velocity field discontinuous and difficult for a smooth neural network to approximate.
     \item \textbf{Dual potential mass imbalance:} Because the dual potentials $v^*$ are estimated numerically, the resulting cell masses only approximate $1/N$, causing certain target points $z^{(i)}$ to be over or under-sampled.
 \end{enumerate}
 
-A natural way to alleviate these boundary discontinuities is to replace the hard Laguerre assignment with a soft probabilistic assignment based on distance to the cell boundaries. Specifically, replacing the $\arg\min$ with a softmax over the dual scores assigns each $x_0 \sim p_0$ to $z^{(i)}$ with probability
+A natural way to tackle these boundary discontinuities is to replace the hard Laguerre assignment with a soft probabilistic assignment based on distance to the cell boundaries. Specifically, replacing the $\arg\min$ with a softmax over the dual scores assigns each $x_0 \sim p_0$ to $z^{(i)}$ with probability
 \begin{equation}
     w_i(x_0) = \frac{\exp\big((v_i - \|x_0 - z^{(i)}\|^2)/\varepsilon\big)}{\sum_{k=1}^N \exp\big((v_k - \|x_0 - z^{(k)}\|^2)/\varepsilon\big)},
 \end{equation}
@@ -227,7 +227,7 @@ where the potentials $v$ are calibrated so that each target point receives unifo
     \label{fig:w2_curves}
 \end{figure*}
 
-Overall, \textbf{MB-OT ($B=128$)} offers the best practical trade-off: it reduces $\mathcal{C}(\pi)$ from $[3.43, 5.88]$ down to $\approx 0.14\text{--}0.19$, runs in under $10\,\text{s}$ ($20\times$ faster than SD-OT) and delivers strong two-step sample quality across all four geometries. Even a modest batch size (\textbf{MB-OT ($B=16$)}) already captures most of the straightness gains over independent Flow Matching.
+Overall, \textbf{MB-OT ($B=128$)} offers the best practical trade-off: it reduces $\mathcal{C}(\pi)$ from $[3.43, 5.88]$ down to $\approx 0.14\text{--}0.19$, runs in under $10\,\text{s}$ ($20\times$ faster than SD-OT) and delivers competitive two-step sample quality across all four geometries. Even a modest batch size (\textbf{MB-OT ($B=16$)}) already surpases Independent Flow Matching.
 
 \section{Proofs for Section~\ref{sec:distributions}}
 \label{app:proofs}
@@ -494,23 +494,4 @@ dashed: $\|x\| = 4$). The behaviour of each source is the same as for seed 0
 \label{fig:sources_seeds}
 \end{figure*}
 
-\section{More about the Riemannian Geodesic Flow}
-\label{app:riemannian}
-We define two maps: the \emph{logarithm map}
-$\log_z(x_0)\in T_z\mathcal{M}$ returns the tangent vector at $z$ pointing
-towards $x_0$ whose length is the geodesic distance $d_g(z,x_0)$. Conversely, the
-\emph{exponential map} $\exp_z(v)$ follows the geodesic starting at $z$ with
-initial velocity $v\in T_z\mathcal{M}$ for unit time. The geodesic path is then obtained by
-shrinking $\log_z(x_0)$ linearly in the tangent space and mapping it back to
-the manifold,
-\begin{equation}
-    x_t = \phi_t(x_0\mid z) = \exp_z\!\big(\kappa(t)\,\log_z(x_0)\big),
-\end{equation}
-which satisfies $x_0=\exp_z(\log_z(x_0))$ at $t=0$ and $x_1=\exp_z(0)=z$ at
-$t=1$. On manifolds where $\exp$ and $\log$ have closed-form expressions
-(hypersphere, hyperbolic space, torus), $x_t$ can be sampled directly, without
-simulating any ODE, so training remains simulation-free
-(Figure~\ref{fig:poincare}). For $\mathcal{M}=\mathbb{R}^n$ we have
-$\exp_z(v)=z+v$ and $\log_z(x_0)=x_0-z$, hence
-$x_t=z+(1-t)(x_0-z)=(1-t)x_0+tz$ with $\kappa(t)=1-t$, and we recover exactly
-the linear interpolant and the CFM loss of this report.
+
