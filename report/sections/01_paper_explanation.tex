@@ -48,56 +48,7 @@ A first approach could be the \emph{independent conditional coupling}, which tak
 
 \begin{figure}[t]
 \centering
-\resizebox{\columnwidth}{!}{%
-\begin{tikzpicture}[
-    >=Stealth,
-    noise/.style={circle, fill=black!85, inner sep=1.6pt},
-    datapoint/.style={circle, fill=black, inner sep=1.5pt},
-    samplept/.style={circle, fill=blue!75!black, inner sep=1.4pt},
-    traj/.style={->, thick, blue!75!black, opacity=0.8}
-]
-\draw[fill=gray!8, draw=gray!60, thick] (0, 0) circle (1.35cm);
-\node[font=\footnotesize] at (0, -1.75) {$p_0 = \mathcal{N}(0, I_n)$};
-\draw[fill=gray!6, draw=gray!50, thick, dashed] (4.6, 0) ellipse (1.65cm and 2.05cm);
-\node[font=\footnotesize, align=center] at (4.6, -2.45) {Data distribution\\($z \sim q$)};
-
-\coordinate (z1) at (3.95,  1.25);
-\draw[fill=blue!10, draw=blue!60!black, thick] (z1) circle (0.36cm);
-\node[datapoint, label={[black!80, font=\scriptsize]above:$z^{(1)}$}] at (z1) {};
-
-\coordinate (z2) at (5.35,  0.55);
-\draw[fill=blue!10, draw=blue!60!black, thick] (z2) circle (0.36cm);
-\node[datapoint, label={[black!80, font=\scriptsize]above:$z^{(2)}$}] at (z2) {};
-
-\coordinate (z3) at (3.95, -1.20);
-\draw[fill=blue!10, draw=blue!60!black, thick] (z3) circle (0.36cm);
-\node[datapoint, label={[black!80, font=\scriptsize]below:$z^{(3)}$}] at (z3) {};
-
-\coordinate (z4) at (5.30, -0.65);
-\draw[fill=blue!10, draw=blue!60!black, thick] (z4) circle (0.36cm);
-\node[datapoint, label={[black!80, font=\scriptsize]below:$z^{(4)}$}] at (z4) {};
-
-\node[font=\tiny, blue!65!black] at (5.15, 1.15) {$\mathcal{N}(z^{(2)}, \sigma_{\min}^2 I_n)$};
-
-\coordinate (x1) at (-0.20,  0.85);
-\coordinate (x2) at ( 0.35,  0.28);
-\coordinate (x3) at (-0.35, -0.28);
-\coordinate (x4) at ( 0.20, -0.85);
-
-\coordinate (y1) at (3.83,  1.15);
-\coordinate (y2) at (5.23,  0.44);
-\coordinate (y3) at (4.07, -1.08);
-\coordinate (y4) at (5.18, -0.55);
-
-\draw[traj] (x1) -- (y3);
-\draw[traj] (x2) -- (y4);
-\draw[traj] (x3) -- (y2);
-\draw[traj] (x4) -- (y1);
-
-\foreach \p in {x1, x2, x3, x4} {\node[noise] at (\p) {};}
-\foreach \q in {y1, y2, y3, y4} {\node[samplept] at (\q) {};}
-\end{tikzpicture}%
-}
+\includegraphics[width=\columnwidth]{sections/images/IndependentCoupling.png}
 \caption{Independent coupling $\pi = p_0 \otimes p_1$. Noise samples $x_0 \sim \mathcal{N}(0, I_n)$ are paired uniformly at random with target samples $x_1 \sim \mathcal{N}(z^{(i)}, \sigma_{\min}^2 I_n)$ drawn around data points $z^{(i)} \sim q$, producing intersecting interpolants and curved ODE trajectories.}
 \label{fig:independent_coupling}
 \end{figure}
@@ -122,88 +73,7 @@ Since $v_\theta(t,x)$ does not receive $z$ as input, minimising $\mathcal{L}_{\m
 
 \begin{figure}[t]
 \centering
-\resizebox{\columnwidth}{!}{%
-\begin{tikzpicture}[
-    >=Stealth,
-    noise/.style={circle, fill=black!85, inner sep=1.5pt},
-    datapoint/.style={circle, fill=black, inner sep=1.4pt},
-    traj/.style={-{Stealth[length=4.2pt, width=3.1pt]}, line width=0.72pt, opacity=0.88}
-]
-\def\R{1.28}
-\def\r{0.36}
-\pgfmathsetmacro{\smin}{\r/\R}
-
-% Helper macro: draw exact tangent transport cone from C_0=(0,0,R) to C_i=(cx,cy,r)
-\newcommand{\drawcone}[3]{%
-    \pgfmathsetmacro{\cx}{#1}%
-    \pgfmathsetmacro{\cy}{#2}%
-    \pgfmathsetmacro{\dist}{veclen(\cx,\cy)}%
-    \pgfmathsetmacro{\th}{atan2(\cy,\cx)}%
-    \pgfmathsetmacro{\al}{acos((\R-\r)/\dist)}%
-    \pgfmathsetmacro{\thp}{\th+\al}%
-    \pgfmathsetmacro{\thm}{\th-\al}%
-    \pgfmathsetmacro{\tixp}{\cx+\r*cos(\thp)}%
-    \pgfmathsetmacro{\tiyp}{\cy+\r*sin(\thp)}%
-    \pgfmathsetmacro{\tixm}{\cx+\r*cos(\thm)}%
-    \pgfmathsetmacro{\tiym}{\cy+\r*sin(\thm)}%
-    \fill[#3!55, fill opacity=0.10]
-        (\thp:\R) -- (\tixp,\tiyp)
-        arc[start angle=\thp, end angle=\thm, radius=\r]
-        -- (\thm:\R)
-        arc[start angle=\thm, end angle=\thp-360, radius=\R] -- cycle;
-    \draw[#3!65!black, opacity=0.40, thin, densely dashed] (\thp:\R) -- (\tixp,\tiyp);
-    \draw[#3!65!black, opacity=0.40, thin, densely dashed] (\thm:\R) -- (\tixm,\tiym);
-}
-
-% --- Base source & target regions ---
-\fill[gray!5] (0, 0) circle (\R cm);
-\draw[fill=gray!6, draw=gray!50, thick, dashed] (4.85, 0) ellipse (1.78cm and 2.05cm);
-\node[font=\footnotesize] at (0, -1.72) {$p_0 = \mathcal{N}(0, I_n)$};
-\node[font=\footnotesize, align=center] at (4.85, -2.45) {Data distribution\\($z \sim q$)};
-
-% --- Target coordinates ---
-\def\zxA{4.15} \def\zyA{1.12}
-\def\zxB{4.20} \def\zyB{-1.12}
-\def\zxC{5.55} \def\zyC{0.05}
-
-% --- Shaded conditional transport cones (full p_0 -> each target ball) ---
-\drawcone{\zxA}{\zyA}{blue}
-\drawcone{\zxB}{\zyB}{red}
-\drawcone{\zxC}{\zyC}{teal}
-
-% --- Re-draw crisp source boundary over cones ---
-\draw[draw=gray!65, thick] (0, 0) circle (\R cm);
-
-% --- Target balls N(z^(i), sigma_min^2 I_n) ---
-\draw[fill=blue!12, draw=blue!70!black, thick] (\zxA, \zyA) circle (\r cm);
-\draw[fill=red!12,  draw=red!70!black,  thick] (\zxB, \zyB) circle (\r cm);
-\draw[fill=teal!12, draw=teal!75!black, thick] (\zxC, \zyC) circle (\r cm);
-
-% --- Shared noise samples spanning all of p_0 ---
-\foreach \xx/\yy in {0.12/0.90, -0.68/0.00, 0.12/-0.90} {
-    \draw[traj, blue!75!black] (\xx, \yy) -- ({\zxA + \smin*\xx}, {\zyA + \smin*\yy});
-    \draw[traj, red!75!black]  (\xx, \yy) -- ({\zxB + \smin*\xx}, {\zyB + \smin*\yy});
-    \draw[traj, teal!80!black] (\xx, \yy) -- ({\zxC + \smin*\xx}, {\zyC + \smin*\yy});
-}
-
-% --- Draw noise points and target centres on top of arrows ---
-\node[noise] at (0.12, 0.90) {};
-\node[noise, label={[black!85, font=\scriptsize, inner sep=1.5pt]left:$x_0$}] at (-0.68, 0.00) {};
-\node[noise] at (0.12, -0.90) {};
-
-\node[datapoint] at (\zxA, \zyA) {};
-\node[font=\scriptsize, blue!70!black, anchor=west] at ({\zxA + \r + 0.02}, \zyA) {$z^{(1)}$};
-\node[font=\tiny, blue!70!black] at (4.90, 1.70) {$\mathcal{N}(z^{(1)}, \sigma_{\min}^2 I_n)$};
-
-\node[datapoint] at (\zxB, \zyB) {};
-\node[font=\scriptsize, red!70!black, anchor=west] at ({\zxB + \r + 0.02}, \zyB) {$z^{(2)}$};
-\node[font=\tiny, red!70!black] at (4.90, -1.70) {$\mathcal{N}(z^{(2)}, \sigma_{\min}^2 I_n)$};
-
-\node[datapoint] at (\zxC, \zyC) {};
-\node[font=\scriptsize, teal!75!black, anchor=west] at ({\zxC + \r + 0.02}, \zyC) {$z^{(3)}$};
-\node[font=\tiny, teal!75!black] at (5.48, 0.70) {$\mathcal{N}(z^{(3)}, \sigma_{\min}^2 I_n)$};
-\end{tikzpicture}%
-}
+\includegraphics[width=\columnwidth]{sections/images/ConditionalOT.png}
 \caption{Conditional vs.\ marginal trajectories. For each data sample $z^{(i)}$, the conditional OT flow contracts the entire source $p_0 = \mathcal{N}(0, I_n)$ onto $p_1(\cdot \mid z^{(i)}) = \mathcal{N}(z^{(i)}, \sigma_{\min}^2 I_n)$ (shaded cones) without self-intersections (same colour), whereas marginal paths across distinct targets $z^{(i)} \neq z^{(j)}$ still cross.}
 \label{fig:conditional_vs_marginal}
 \end{figure}
@@ -221,58 +91,7 @@ This way, starting from a flow and applying the push-forward change-of-variables
 
 \begin{figure}[t]
 \centering
-\resizebox{\columnwidth}{!}{%
-\begin{tikzpicture}[
-    >=Stealth,
-    xscale=1.0,
-    yscale=1.35,
-    declare function={
-        gauss(\x,\mu,\sigma) = (1/(\sigma*sqrt(2*pi)))*exp(-0.5*((\x-\mu)/\sigma)^2);
-    }
-]
-\def\zval{4.2}
-\def\smin{0.26}
-\draw[->, thick, gray!75] (-2.7, 0) -- (5.3, 0) node[right, black!85, font=\footnotesize] {$x$};
-
-\foreach \t in {0.25, 0.50, 0.75} {
-    \pgfmathsetmacro{\mut}{\t * \zval}
-    \pgfmathsetmacro{\sigmat}{(1 - \t) + \t * \smin}
-    \pgfmathsetmacro{\xmin}{\mut - 3.1 * \sigmat}
-    \pgfmathsetmacro{\xmax}{\mut + 3.1 * \sigmat}
-    \draw[gray!70, thick, fill=gray!14, fill opacity=0.45, domain=\xmin:\xmax, samples=100, smooth]
-        plot (\x, {gauss(\x, \mut, \sigmat)}) -- (\xmax, 0) -- (\xmin, 0) -- cycle;
-}
-
-\node[font=\footnotesize, gray!85!black] at (1.85, 1.32) {$p_t(\cdot \mid z) = \mathcal{N}(\mu_t, \sigma_t^2)$};
-\draw[->, gray!75, thin] (1.55, 1.20) -- (1.10, 0.52);
-\draw[->, gray!75, thin] (1.90, 1.20) -- (2.10, 0.68);
-\draw[->, gray!75, thin] (2.25, 1.20) -- (3.05, 0.90);
-
-\draw[blue!75!black, very thick, fill=blue!15, fill opacity=0.55, domain=-2.6:2.6, samples=120, smooth]
-    plot (\x, {gauss(\x, 0, 1.0)}) -- (2.6, 0) -- (-2.6, 0) -- cycle;
-\node[blue!75!black, font=\footnotesize, align=center] at (-1.45, 0.68) {$p_0 = \mathcal{N}(0, 1)$};
-
-\draw[red!75!black, very thick, fill=red!16, fill opacity=0.60, domain=3.4:5.0, samples=120, smooth]
-    plot (\x, {gauss(\x, \zval, \smin)}) -- (5.0, 0) -- (3.4, 0) -- cycle;
-\node[red!75!black, font=\footnotesize, align=center] at (4.10, 1.72) {$p_1(\cdot \mid z) = \mathcal{N}(z, \sigma_{\min}^2)$};
-
-\draw[thick, blue!75!black] (0, 0.05) -- (0, -0.05) node[below, font=\scriptsize, blue!75!black] {$0$};
-\draw[thick, red!75!black] (\zval, 0.05) -- (\zval, -0.05) node[below, font=\scriptsize, red!75!black] {$z$};
-
-\def\yzero{-0.28}
-\def\yone{-0.95}
-\draw[dashed, gray!55] (-2.1, \yzero) -- (4.85, \yzero) node[right, font=\scriptsize, black!75] {$t=0$};
-\draw[dashed, gray!55] (-2.1, \yone)  -- (4.85, \yone)  node[right, font=\scriptsize, black!75] {$t=1$};
-
-\foreach \xzero in {-1.25, -0.4, 0.4, 1.25} {
-    \pgfmathsetmacro{\xone}{\smin * \xzero + \zval}
-    \draw[->, thick, orange!85!black] (\xzero, \yzero) -- (\xone, \yone);
-    \fill[blue!75!black] (\xzero, \yzero) circle (1.2pt);
-    \fill[red!75!black] (\xone, \yone) circle (1.2pt);
-}
-\node[font=\footnotesize, orange!80!black] at (0.85, -0.78) {$\phi_t(x_0 \mid z) = (1-t)x_0 + t T(x_0 \mid z)$};
-\end{tikzpicture}%
-}
+\includegraphics[width=\columnwidth]{sections/images/GaussianOT.png}
 \caption{Conditional optimal transport probability path in 1D. The source Gaussian $p_0 = \mathcal{N}(0, 1)$ (blue) contracts towards $p_1(\cdot \mid z) = \mathcal{N}(z, \sigma_{\min}^2)$ (red) via intermediate Gaussian marginals $p_t(\cdot \mid z)$ (grey). Below the axis, the linear transport trajectories $\phi_t(x_0 \mid z)$.}
 \label{fig:conditional_gaussian_ot_1d}
 \end{figure}
