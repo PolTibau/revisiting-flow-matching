@@ -19,3 +19,4 @@ results/
 *.run.xml
 *.bcf
 report/build/
+report/main.pdf
