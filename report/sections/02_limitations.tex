@@ -104,7 +104,7 @@ Tail index $\nu$ & $\infty$ & $\infty$ & $5$ & $3$ & $1$ \\
 
 We will show how this directly affects the model. On the one hand, in training, the losses compared in Theorem~2 (Section~\ref{sec:cfm}) are finite only if $\mathbb{E}\|X_0\|^2 < \infty$, and their mini-batch estimates have finite variance only if $\mathbb{E}\|X_0\|^4 < \infty$ (see Appendix~\ref{app:moments_loss}). Laplace and $t_\nu$ with $\nu > 2$ satisfy the first condition, while Cauchy does not. For this reason, we also consider $t_3$, which has a finite loss but does not satisfy the finite variance condition. On the other hand, with a heavy-tailed source in inference, some of the sampled points lie very far from the data, so the flow needs to bring them back. In extreme cases the required compression is so large that some of them end up as spurious samples far from every mode.
 
-Thus, heavier tails may help when data are heavy-tailed and a Gaussian source cannot produce extreme events, but they struggle when data are light-tailed. Furthermore, they always make training noisier. Subsequently, we go from $t = 0$ (Section~\ref{sec:t0}) through intermediate times (Section~\ref{sec:compression}) to $t \to 1$ (Section~\ref{sec:end}), where these effects are made precise.
+Thus, heavier tails may help when data are heavy-tailed and a Gaussian source cannot produce extreme events, but such sources struggle when data are light-tailed. Furthermore, they always make training noisier. Subsequently, we go from $t = 0$ (Section~\ref{sec:t0}) through intermediate times (Section~\ref{sec:compression}) to $t \to 1$ (Section~\ref{sec:end}), where these effects are made precise.
 
 \subsubsection{At $t=0$ the source does not matter}
 \label{sec:t0}
@@ -176,7 +176,7 @@ $\mathbb{E}[\ell] < \infty$ iff $\mathbb{E}\|X_0\|^2 < \infty$, and
 $\mathrm{Var}(\ell) < \infty$ iff \mbox{$\mathbb{E}\|X_0\|^4 < \infty$}.
 \end{proposition}
 
-Hence Gaussian and Laplace sources give a stable training, while $t_3$ will have a finite loss although unbounded fluctuations are expected. For the Cauchy source, we expect a very unstable training, since the expected loss is not finite, so possibly the model will not be able to learn the suitable velocity field. Subsequently, we will explore this further experimentally.
+Hence Gaussian and Laplace sources give a stable training, while $t_3$ will have a finite loss although unbounded fluctuations are expected. For the Cauchy source, we expect a very unstable training~\cite{yang2026heavy}, since the expected loss is not finite, so possibly the model will not be able to learn the suitable velocity field. Subsequently, we will explore this further experimentally.
 
 \subsubsection{Experiments}
 We reuse the setting of the experiments in Appendix~\ref{sec:experiments} on a 2D bimodal dataset, two Gaussians centred at $(\pm 2, 0)$ with standard deviation $0.4$, which satisfies $\|Z\| \lesssim 4$. We compare Gaussian, Laplace, $t_5$, $t_3$ and Cauchy sources, rescaled to the same interquartile range. The network considered is an MLP with 4 linear layers of width 128 and SiLU activations, trained with Adam (lr $10^{-3}$) for 3000 steps with batches of 256 and $\sigma_{\min} = 0$. Samples are generated with 100 Euler steps, and all the results are averaged over 3 seeds (median for the loss spikes; per-seed results and further figures in Appendix~\ref{app:sources_loss}).
@@ -209,22 +209,12 @@ Changing the source distribution is possible when the context requires it, altho
 
 \subsection{Data on non-Euclidean domains}
 \label{sec:manifolds}
-While generative models have recently made great advances in
-fitting data distributions in Euclidean spaces, there are still chal-
-lenges in dealing with data residing in non-Euclidean spaces,
-specifically on general manifolds. Throughout this report we have assumed that data live in $\mathbb{R}^n$.
+While generative models have recently made great advances in fitting data distributions in Euclidean spaces, there are still challenges in dealing with data residing in non-Euclidean spaces, specifically on general manifolds. Throughout this report we have assumed that data live in $\mathbb{R}^n$.
 
-This is a limitation, since in many applications data lie on non-Euclidean
-domains (spheres, tori, geospatial data), and models must be adapted to
-these spaces. The standard extension of Flow Matching to this setting is
-Riemannian Flow Matching (RFM)~\cite{chen2024riemannian}, which we briefly
+This is a limitation, since in many applications data lie on non-Euclidean domains (spheres, tori, geospatial data), and models must be adapted to these spaces. The standard extension of Flow Matching to this setting is Riemannian Flow Matching (RFM)~\cite{chen2024riemannian}, which we briefly
 describe.
 
-Let $\mathcal{M}$ be a complete, connected smooth Riemannian manifold with
-metric $g$, and let $q$ and $p_0$ be probability densities on $\mathcal{M}$.
-Two changes are needed in the CFM loss. First, $v_\theta(t,x)$ must output
-vectors in the tangent space $T_x\mathcal{M}$ (Figure~\ref{fig:tangent}).
-Second, the error is measured with the Riemannian norm,
+Let $\mathcal{M}$ be a complete, connected smooth Riemannian manifold with metric $g$, and let $q$ and $p_0$ be probability densities on $\mathcal{M}$. Two changes are needed in the CFM loss. First, $v_\theta(t,x)$ must output vectors in the tangent space $T_x\mathcal{M}$ (Figure~\ref{fig:tangent}). Second, the error is measured with the Riemannian norm,
 \begin{equation}
     \mathcal{L}_{\mathrm{RCFM}}(\theta) =
     \mathbb{E}_{t,\, z \sim q,\, x_0 \sim p_0}
@@ -232,23 +222,17 @@ Second, the error is measured with the Riemannian norm,
     \qquad x_t = \phi_t(x_0 \mid z).
 \end{equation}
 
-The real difficulty is the conditional flow $\phi_t(x_0\mid z)$: the
-interpolant $(1-t)x_0 + tz$ we have used during the report takes advantage of the vector space structure of $\mathbb{R}^n$, and in general there is no such straight path on
-$\mathcal{M}$.
+The real difficulty is the conditional flow $\phi_t(x_0\mid z)$: the interpolant $(1-t)x_0 + tz$ we have used during the report takes advantage of the vector space structure of $\mathbb{R}^n$, and in general there is no such straight path on $\mathcal{M}$.
 
-RFM bypasses this by building the flow from an auxiliary premetric
-$d:\mathcal{M}\times\mathcal{M}\to\mathbb{R}$, which measures how close $x$ is
+RFM bypasses this by building the flow from an auxiliary premetric $d:\mathcal{M}\times\mathcal{M}\to\mathbb{R}$, which measures how close $x$ is
 to $z$ and must satisfy, for all $x,y\in\mathcal{M}$:
-(i) $d(x,y)\ge 0$; (ii) $d(x,y)=0$ if and only if $x=y$; and (iii)
-$\nabla d(x,y)\neq 0$ whenever $x\neq y$, with $\nabla=\nabla_x$ the
-Riemannian gradient. Unlike a distance, no symmetry or triangle inequality is
-required. Recall that property~(ii) ensures that $z$ is the unique point with zero premetric. The goal is therefore to design a conditional flow whose premetric to $z$ contracts monotonically relative to its initial value. Given a differentiable decreasing schedule $\kappa(t)$ with $\kappa(0)=1$ and $\kappa(1)=0$, we impose that the premetric to $z$ decays at the rate prescribed by $\kappa$:
+(i) $d(x,y)\ge 0$; (ii) $d(x,y)=0$ if and only if $x=y$; and (iii) $\nabla d(x,y)\neq 0$ whenever $x\neq y$, with $\nabla=\nabla_x$ the
+Riemannian gradient. Unlike a distance, no symmetry or triangle inequality is required. Recall that property~(ii) ensures that $z$ is the unique point with zero premetric. The goal is therefore to design a conditional flow whose premetric to $z$ contracts monotonically relative to its initial value. Given a differentiable decreasing schedule $\kappa(t)$ with $\kappa(0)=1$ and $\kappa(1)=0$, we impose that the premetric to $z$ decays at the rate prescribed by $\kappa$:
 \begin{equation}
     d\big(\phi_t(x_0\mid z),\, z\big) = \kappa(t)\, d(x_0, z).
     \label{eq:premetric_flow}
 \end{equation}
-At $t=1$ this gives $d(\phi_1(x_0\mid z),z)=0$, so by (ii) every point is
-transported to $z$. Among all vector fields generating a flow that satisfies
+At $t=1$ this gives $d(\phi_1(x_0\mid z),z)=0$, so by (ii) every point is transported to $z$. Among all vector fields generating a flow that satisfies
 this condition, the one of minimal norm is
 \begin{equation}
     u_t(x\mid z) = \frac{d\log\kappa(t)}{dt}\; d(x,z)\;
@@ -258,27 +242,14 @@ this condition, the one of minimal norm is
 which is well defined for $x\neq z$ thanks to (iii).
 
 \vspace{0.5em}
-By looking at the premetric, of the most natural choices is the geodesic distance $d_g$, for which $\phi_t(x_0\mid z)$ is the constant-speed geodesic path from $x_0$ to $z$.
-Although $\mathcal{M}$ is curved, the tangent space $T_z\mathcal{M}$ at the
-data point $z$ is a flat vector space, where linear interpolation is well
-defined. We define two maps: the \emph{logarithm map}
-$\log_z(x_0)\in T_z\mathcal{M}$ returns the tangent vector at $z$ pointing
-towards $x_0$ whose length is the geodesic distance $d_g(z,x_0)$. Conversely, the
-\emph{exponential map} $\exp_z(v)$ follows the geodesic starting at $z$ with
-initial velocity $v\in T_z\mathcal{M}$ for unit time. The geodesic path is then obtained by
-shrinking $\log_z(x_0)$ linearly in the tangent space and mapping it back to
-the manifold,
+By looking at the premetric, one of the most natural choices is the geodesic distance $d_g$, for which $\phi_t(x_0\mid z)$ is the constant-speed geodesic path from $x_0$ to $z$. Although $\mathcal{M}$ is curved, the tangent space $T_z\mathcal{M}$ at the
+data point $z$ is a flat vector space, where linear interpolation is well defined. We define two maps: the \emph{logarithm map} $\log_z(x_0)\in T_z\mathcal{M}$ returns the tangent vector at $z$ pointing towards $x_0$ whose length is the geodesic distance $d_g(z,x_0)$. Conversely, the \emph{exponential map} $\exp_z(v)$ follows the geodesic starting at $z$ with
+initial velocity $v\in T_z\mathcal{M}$ for unit time. The geodesic path is then obtained by shrinking $\log_z(x_0)$ linearly in the tangent space and mapping it back to the manifold,
 \begin{equation}
     x_t = \phi_t(x_0\mid z) = \exp_z\!\big(\kappa(t)\,\log_z(x_0)\big),
 \end{equation}
-which satisfies $x_0=\exp_z(\log_z(x_0))$ at $t=0$ and $x_1=\exp_z(0)=z$ at
-$t=1$. On manifolds where $\exp$ and $\log$ have closed-form expressions
-(hypersphere, hyperbolic space, torus), $x_t$ can be sampled directly, without
-simulating any ODE, so training remains simulation-free
-(Figure~\ref{fig:poincare}). For $\mathcal{M}=\mathbb{R}^n$ we have
-$\exp_z(v)=z+v$ and $\log_z(x_0)=x_0-z$, hence
-$x_t=z+(1-t)(x_0-z)=(1-t)x_0+tz$ with $\kappa(t)=1-t$, and we recover exactly
-the linear interpolant and the CFM loss of this report.
+which satisfies $x_0=\exp_z(\log_z(x_0))$ at $t=0$ and $x_1=\exp_z(0)=z$ at $t=1$. On manifolds where $\exp$ and $\log$ have closed-form expressions (hypersphere, hyperbolic space, torus), $x_t$ can be sampled directly, without simulating any ODE, so training remains simulation-free (Figure~\ref{fig:poincare}). For $\mathcal{M}=\mathbb{R}^n$ we have $\exp_z(v)=z+v$ and $\log_z(x_0)=x_0-z$, hence
+$x_t=z+(1-t)(x_0-z)=(1-t)x_0+tz$ with $\kappa(t)=1-t$, and we recover exactly the linear interpolant and the CFM loss of this report.
 
 \begin{figure}[!t]
 \centering
