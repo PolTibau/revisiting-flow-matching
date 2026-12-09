@@ -48,7 +48,7 @@ A first approach could be the \emph{independent conditional coupling}, which tak
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\columnwidth]{sections/images/IndependentCoupling.png}
+\includegraphics[width=\columnwidth]{sections/images/independent.png}
 \caption{Independent coupling $\pi = p_0 \otimes p_1$. Noise samples $x_0 \sim \mathcal{N}(0, I_n)$ are paired at random with target samples $x_1 \sim \mathcal{N}(z^{(i)}, \sigma_{\min}^2 I_n)$ drawn around data points $z^{(i)} \sim q$, producing intersections and curved ODE trajectories.}
 \label{fig:independent_coupling}
 \end{figure}
@@ -73,7 +73,7 @@ Since $v_\theta(t,x)$ does not receive $z$ as input, minimising $\mathcal{L}_{\m
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\columnwidth]{sections/images/ConditionalOT.png}
+\includegraphics[width=\columnwidth]{sections/images/Conditionals.png}
 \caption{Conditional vs.\ marginal trajectories. For each data sample $z^{(i)}$, the conditional OT flow contracts the source $p_0 = \mathcal{N}(0, I_n)$ onto $p_1(\cdot \mid z^{(i)}) = \mathcal{N}(z^{(i)}, \sigma_{\min}^2 I_n)$ without self-intersections (same colour), while marginal paths across distinct targets $z^{(i)} \neq z^{(j)}$ still cross.}
 \label{fig:conditional_vs_marginal}
 \end{figure}
