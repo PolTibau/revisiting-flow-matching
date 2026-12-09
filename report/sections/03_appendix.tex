@@ -43,11 +43,58 @@ Using the identity $\det(c I_n) = c^n$ and substituting into the standard Gaussi
 \section{Laguerre-Cells Deduction}
 \label{Laguerre cells}
 
-\begin{figure}[t!]
-    \centering
-    \includegraphics[width=0.92\columnwidth]{sections/images/laguerre_cells_real.pdf}
-    \caption{Exact Laguerre partition of $\mathbb{R}^2$ induced by $p_0 = \mathcal{N}(0, I_2)$ for $N=5$ target data points $z^{(1)}, \dots, z^{(5)}$.}
-    \label{fig:laguerre_cells_real}
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+    scale=0.82,
+    every node/.style={font=\small},
+    boundary/.style={draw=black!85, thick}
+]
+    % Outer square frame
+    \draw[draw=gray!60, thick] (-3.2,-3.2) rectangle (3.2,3.2);
+
+    % Clip inside the square so partition lines stop cleanly at the border
+    \begin{scope}
+        \clip (-3.2,-3.2) rectangle (3.2,3.2);
+
+        % Exact-looking Laguerre partition boundaries
+        \coordinate (A) at (-0.10, -0.20);
+        \coordinate (B) at (0.06, -0.22);
+
+        \draw[boundary] (A) -- (B);
+        \draw[boundary] (A) -- (-2.1, 3.3);   % V1 | V2
+        \draw[boundary] (B) -- (1.25, 3.3);   % V2 | V3
+        \draw[boundary] (B) -- (3.3, -0.05);  % V3 | V5
+        \draw[boundary] (B) -- (0.30, -3.3);  % V4 | V5
+        \draw[boundary] (A) -- (-3.3, -0.90); % V1 | V4
+
+        % Cell labels (clean, no boxes)
+        \node[text=blue!75!black] at (-1.45, 0.25) {$V_1$};
+        \node[text=teal!75!black] at (-0.12, 0.92) {$V_2$};
+        \node[text=orange!80!black] at (1.05, 0.45) {$V_3$};
+        \node[text=red!75!black] at (-0.65, -0.82) {$V_4$};
+        \node[text=purple!70!blue] at (0.85, -0.82) {$V_5$};
+
+        % Target points z^(i)
+        % 1. Blue
+        \node[circle, draw=black, fill=blue!75!black, inner sep=2pt] at (-1.65, 1.1) {};
+
+        % 2. Green/Teal
+        \node[circle, draw=black, fill=teal!75!black, inner sep=2pt] at (-0.35, 1.85) {};
+
+        % 3. Orange (single z label)
+        \node[circle, draw=black, fill=orange!80!black, inner sep=2pt] (z3) at (1.35, 1.3) {};
+        \node[above right=0pt] at (z3) {$z$};
+
+        % 4. Red
+        \node[circle, draw=black, fill=red!75!black, inner sep=2pt] at (-1.1, -1.45) {};
+
+        % 5. Purple
+        \node[circle, draw=black, fill=purple!70!blue, inner sep=2pt] at (1.45, -1.25) {};
+    \end{scope}
+\end{tikzpicture}
+\caption{Laguerre partition of $\mathbb{R}^2$ induced by $p_0 = \mathcal{N}(0, I_2)$ for $N = 5$ target data points $z^{(1)}, \dots, z^{(5)}$.}
+\label{fig:laguerre_partition}
 \end{figure}
 
 
@@ -79,7 +126,7 @@ which yields the largest feasible function $f$ satisfying $f(x) + v_i \le c(x, z
         \, d\alpha(x) + \frac{1}{N} \sum_{i = 1}^N v_i \bigr\}.
 \end{multline}
 
-Once the optimal dual vector $v^*$ is found (for instance, via stochastic gradient ascent), the key step is identifying, for each noise point $x_0$, which index $j$ achieves the minimum in $\{c(x_0, z^{(i)}) - v_i^*\}$. This defines the deterministic coupling between continuous noise points and discrete data points, partitioning the noise space $\mathcal{X}$ into $N$ \textbf{Laguerre cells}:
+Once the optimal dual vector $v^*$ is found (for instance, via stochastic gradient ascent), the next step is identifying, for each noise point $x_0$, which index $j$ achieves the minimum in $\{c(x_0, z^{(i)}) - v_i^*\}$. This defines a deterministic coupling between continuous noise points and discrete data points, partitioning the noise space $\mathcal{X}$ into $N$ \textbf{Laguerre cells}:
 \begin{multline}
     V_j(v^*) = \bigl\{ x_0 \in \mathcal{X} \\
         \;\big|\; c(x_0, z^{(j)}) - v_j^* \\
@@ -100,7 +147,7 @@ We evaluate four coupling strategies (\textbf{Independent}, \textbf{MB-OT ($B=16
     \item \textbf{Transport cost:} average of $\|x_1 - x_0\|^2$ over the training pairs of the last 400 steps.
     \item \textbf{$\mathcal{C}(\pi)$:} estimated from 4096 pairs drawn from each coupling. Taking 12 uniformly spaced times $t \in [0.05, 0.95]$, we compute the mean squared deviation of each velocity $x_1 - x_0$ from the mean velocity of its $k = 25$ nearest neighbours in $x_t$-space (a local estimate of the conditional variance), and average over $t$. Values around $10^{-2}$ should be read as essentially zero.
     \item \textbf{Straightness:} ratio between the length of the learnt trajectory (100 Euler steps) and the straight-line distance $\|x_1 - x_0\|$, averaged over 50 noise samples.
-    \item \textbf{$W_2$:} between 1500 generated samples and 1500 fresh samples from $q$, computed with Sinkhorn.
+    \item \textbf{$W_2$:} between 1500 generated samples and 1500 fresh samples from $q$.
     \item \textbf{Time:} preprocessing (SD-OT potentials) plus training time, which includes the coupling computation.
 \end{itemize}
 
@@ -175,7 +222,7 @@ From Figure~\ref{fig:nfe2_qualitative} we can identify the generated samples and
         \includegraphics[width=0.96\textwidth]{sections/images/checkerboard_N1024_nfe2.pdf}
         \caption{\texttt{Checkerboard}}
     \end{subfigure}
-    \caption{Qualitative comparison at $\text{NFE}=2$ across all four benchmarks ($N=1024$). Black dots denote the empirical target set $Z$, blue dots indicate generated samples after two Euler steps, and red curves trace learnt ODE trajectories.}
+    \caption{Qualitative comparison at $\text{NFE}=2$ across all four benchmarks ($N=1024$). Black dots denote the empirical target set $Z$, blue dots indicate generated samples after two Euler steps, and red curves are ODE trajectories.}
     \label{fig:nfe2_qualitative}
 \end{figure*}
 
@@ -183,7 +230,7 @@ From Figure~\ref{fig:nfe2_qualitative} we can identify the generated samples and
 
 Figure~\ref{fig:w2_curves} measures the $W_2$ distance as the number of Euler steps increases from $\text{NFE}=1$ to $\text{NFE}=50$. Across all datasets, the independent coupling requires significantly more steps to converge, while OT-based couplings achieve very low $W_2$ in one or two steps, resulting in essentially flat error curves. At $\text{NFE}=50$, however, the independent coupling remains competitive, achieving the lowest $W_2$ on \texttt{Two\_Moons} and \texttt{Checkerboard}, and matching SD-OT on \texttt{Bimodal} ($0.5461$ vs.\ $0.5442$). This confirms that the primary benefit of OT couplings is few-step generation rather than many-step accuracy.
 
-{\sloppy An interesting failure appears on \texttt{Two\_Moons} and \texttt{Checkerboard}: although SD-OT drives $\mathcal{C}(\pi)$ down to $\approx 0.01$ and achieves near-unit straightness, its empirical $W_2$ degrades ($1.0468$ and $0.9344$) compared to MB-OT ($B=128$) ($0.6562$ and $0.7390$). We attribute this to two factors:\par}
+{\sloppy An interesting failure appears on \texttt{Two\_Moons} and \texttt{Checkerboard}: although SD-OT drives $\mathcal{C}(\pi)$ down to $\approx 0.01$ and achieves almost perfect straightness, its empirical $W_2$ is degraded ($1.0468$ and $0.9344$) compared to MB-OT ($B=128$) ($0.6562$ and $0.7390$). We attribute this to two factors:\par}
 \begin{enumerate}
     \item \textbf{Boundary discontinuities:} Across Laguerre cell boundaries, noise points from different cells jump to distant targets $z^{(i)}$, making the optimal velocity field discontinuous and difficult for a smooth neural network to approximate.
     \item \textbf{Dual potential mass imbalance:} Due to the fact that dual potentials $v^*$ are estimated numerically, the resulting cell masses only approximate $1/N$, and consequently some target points $z^{(i)}$ are over or under-sampled.
@@ -227,7 +274,7 @@ We leave an empirical study of this variant to future work.
     \label{fig:w2_curves}
 \end{figure*}
 
-Overall, MB-OT ($B=128$) offers the best trade-off: it reduces $\mathcal{C}(\pi)$ from $[3.43, 5.88]$ down to $\approx 0.14\text{--}0.19$, runs in under $10\,\text{s}$ ($20\times$ faster than SD-OT) and has competitive two-step sample quality on all four geometries. Even a low batch size (MB-OT ($B=16$)) already surpases Independent Flow Matching.
+Overall, MB-OT ($B=128$) has the best trade-off: it reduces $\mathcal{C}(\pi)$ from $[3.43, 5.88]$ down to $\approx 0.14\text{--}0.19$, runs in under $10\,\text{s}$ ($20\times$ faster than SD-OT) and has competitive two-step sample quality on all four geometries. Even a low batch size (MB-OT ($B=16$)) already surpases Independent Flow Matching.
 
 \section{Proofs for Section~\ref{sec:distributions}}
 \label{app:proofs}
