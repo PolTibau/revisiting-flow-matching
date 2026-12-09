@@ -40,16 +40,16 @@ We note that the first term is deterministic once $x$ is fixed, so the expectati
 It can indeed be computed, since we only sample $t$, a data point $z$ and $x\sim p_t(\cdot\mid z)$, and $u_t(x\mid z)$ is known in closed form by construction. On the other hand, in the first term on the right we identify $\mathcal{L}_{\mathrm{FM}}(\theta)$, while the averaged variance is a constant $C$ independent of $\theta$ (denoted $\mathcal{C}(\pi)$ in Section~\ref{sec:preprocessing}). Hence, $\mathcal{L}_{\mathrm{CFM}}(\theta) = \mathcal{L}_{\mathrm{FM}}(\theta) + C$, which implies the second main result of the paper, Theorem~2 of~\cite{lipman2023flow}, $\nabla_\theta \mathcal{L}_{\mathrm{FM}} = \nabla_\theta \mathcal{L}_{\mathrm{CFM}}$. In this result lies the key to the practicality of Flow Matching. While Theorem~1 guarantees that a field matching $u_t$ carries $p_0$ to $p_1\approx q$, Theorem~2 shows that it can be learnt by regressing onto conditional velocities at points $x\sim p_t(\cdot\mid z)$ drawn in closed form. Therefore, the ODE is only integrated at inference time. Interestingly, we identify the conditional-to-marginal argument of Denoising Score Matching (Section~\ref{sec:context}), applied directly to velocities. The remaining question is thus how to design $u_t(x \mid z)$, which we address subsequently.
 
 \subsection{Constructing the Conditional Target from a Flow}
-Instead of starting by designing a conditional probability path as in the original paper \cite{lipman2023flow}, we fix the interpolation flow $\phi_t$ first, which is geometrically more intuitive and generalises better to arbitrary distributions. From $\phi_t$, we implicitly obtain the probability path via the push-forward operation, $p_t = [\phi_t]_* p_0$, and the target vector field simply by differentiating with respect to time.
+Instead of starting by designing a conditional probability path as in the original paper \cite{lipman2023flow}, we fix the interpolation flow $\phi_t$ first, which is more intuitive and generalises better to arbitrary distributions. From $\phi_t$, we obtain the probability path via the push-forward operation, $p_t = [\phi_t]_* p_0$, and the target vector field simply by differentiating with respect to time.
 
 Given a data point $z \sim q$, let $p_0 = \mathcal{N}(0, I)$ denote the initial noisy distribution and $p_1(\cdot \mid z) = \mathcal{N}(z, \sigma_{\min}^2 I)$ the conditional target distribution centred around $z$. Unless stated otherwise, $z$ is fixed and everything is conditioned on it.
 
-A first approach could be the \emph{independent conditional coupling}, which takes linear interpolants $\phi_t(x_0, x_1) = (1 - t) x_0 + t x_1$ between independent samples $X_0 \sim p_0$ and $X_1 \sim p_1(\cdot \mid z)$, whose instantaneous velocity is $x_1 - x_0$. In other words, the pair $(X_0, X_1)$ is drawn from the coupling $\pi = p_0 \otimes p_1(\cdot \mid z)$, where a \emph{coupling} is any joint law of $(X_0, X_1)$ with marginals $p_0$ and $p_1(\cdot \mid z)$. However, $\phi_t(X_0, X_1)$ defines a stochastic interpolant rather than a deterministic flow, since trajectories cross even for a fixed $z$ (Figure~\ref{fig:independent_coupling}). This forces the optimal field $u_t(x \mid z) = \mathbb{E}[X_1 - X_0 \mid \phi_t(X_0, X_1) = x]$ to average conflicting directions, inducing curved trajectories that require many ODE solver steps at inference.
+A first approach could be the \emph{independent conditional coupling}, which takes linear interpolants $\phi_t(x_0, x_1) = (1 - t) x_0 + t x_1$ between independent samples $X_0 \sim p_0$ and $X_1 \sim p_1(\cdot \mid z)$, whose velocity is $x_1 - x_0$. In other words, the pair $(X_0, X_1)$ is drawn from the coupling $\pi = p_0 \otimes p_1(\cdot \mid z)$, where a \emph{coupling} is any joint law of $(X_0, X_1)$ with marginals $p_0$ and $p_1(\cdot \mid z)$. However, $\phi_t(X_0, X_1)$ defines a stochastic interpolant and not a deterministic flow, since trajectories cross even for a fixed $z$ (Figure~\ref{fig:independent_coupling}). This forces the optimal field $u_t(x \mid z) = \mathbb{E}[X_1 - X_0 \mid \phi_t(X_0, X_1) = x]$ to average conflicting directions, inducing curved trajectories that require many ODE solver steps at inference.
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{sections/images/IndependentCoupling.png}
-\caption{Independent coupling $\pi = p_0 \otimes p_1$. Noise samples $x_0 \sim \mathcal{N}(0, I_n)$ are paired uniformly at random with target samples $x_1 \sim \mathcal{N}(z^{(i)}, \sigma_{\min}^2 I_n)$ drawn around data points $z^{(i)} \sim q$, producing intersecting interpolants and curved ODE trajectories.}
+\caption{Independent coupling $\pi = p_0 \otimes p_1$. Noise samples $x_0 \sim \mathcal{N}(0, I_n)$ are paired at random with target samples $x_1 \sim \mathcal{N}(z^{(i)}, \sigma_{\min}^2 I_n)$ drawn around data points $z^{(i)} \sim q$, producing intersections and curved ODE trajectories.}
 \label{fig:independent_coupling}
 \end{figure}
 
@@ -59,7 +59,7 @@ To obtain deterministic and injective trajectories conditionally on $z$, we pair
 \begin{equation}
     \phi_t(x_0 \mid z) = (1 - t) x_0 + t T(x_0 \mid z), \quad \forall t \in [0, 1].
 \end{equation}
-Because the interpolation is linear and $T$ is the OT map, $\phi_t(\cdot \mid z)$ is injective for all $t \in [0, 1)$ (see Appendix~\ref{injectivity} for the proof). Hence, conditional trajectories never cross, and the conditional vector field collapses to the exact particle velocity without averaging:
+Because the interpolation is linear and $T$ is the OT map, $\phi_t(\cdot \mid z)$ is injective for all $t \in [0, 1)$ (see Appendix~\ref{injectivity} for the proof). Hence, conditional trajectories never cross, and the conditional vector field is the exact particle velocity without averaging:
 \begin{equation}
     u_t(x \mid z) = \frac{d}{dt}\phi_t(x_0 \mid z) = T(x_0 \mid z) - x_0, \quad x_0 = \phi_t^{-1}(x \mid z),
 \end{equation}
@@ -69,12 +69,12 @@ inducing the probability path $p_t(\cdot \mid z) = [\phi_t(\cdot \mid z)]_* p_0$
         \left[ \left\| v_\theta\big(t, \phi_t(x_0 \mid z)\big) - \big(T(x_0 \mid z) - x_0\big) \right\|^2 \right].
 \end{multline}
 
-Since $v_\theta(t,x)$ does not receive $z$ as input, minimising $\mathcal{L}_{\mathrm{CFM}}$ drives it towards the \emph{marginal} vector field $u_t(x) = \mathbb{E}_{(X_0, X_1) \sim \pi}[X_1 - X_0 \mid \phi_t(X_0, X_1) = x]$ (Section~\ref{sec:cfm}), which is what is integrated at inference, when $z$ is unknown. As illustrated in Figure~\ref{fig:conditional_vs_marginal}, while $\phi_t(\cdot \mid z)$ prevents crossings for a fixed $z$, marginal paths across distinct targets $z^{(i)} \neq z^{(j)}$ still intersect whenever $(X_0, z)$ are paired independently---a limitation we address in Section~\ref{sec:beyond}.
+Since $v_\theta(t,x)$ does not receive $z$ as input, minimising $\mathcal{L}_{\mathrm{CFM}}$ yields the \emph{marginal} vector field $u_t(x) = \mathbb{E}_{(X_0, X_1) \sim \pi}[X_1 - X_0 \mid \phi_t(X_0, X_1) = x]$ (Section~\ref{sec:cfm}), which is what is integrated at inference, when $z$ is unknown. As we can see in Figure~\ref{fig:conditional_vs_marginal}, despite the fact that $\phi_t(\cdot \mid z)$ prevents crossings for a fixed $z$, marginal paths across different targets $z^{(i)} \neq z^{(j)}$ still intersect if we pair $(X_0, z)$ independently. This limitation will be adressed in Section~\ref{sec:beyond}.
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{sections/images/ConditionalOT.png}
-\caption{Conditional vs.\ marginal trajectories. For each data sample $z^{(i)}$, the conditional OT flow contracts the entire source $p_0 = \mathcal{N}(0, I_n)$ onto $p_1(\cdot \mid z^{(i)}) = \mathcal{N}(z^{(i)}, \sigma_{\min}^2 I_n)$ (shaded cones) without self-intersections (same colour), whereas marginal paths across distinct targets $z^{(i)} \neq z^{(j)}$ still cross.}
+\caption{Conditional vs.\ marginal trajectories. For each data sample $z^{(i)}$, the conditional OT flow contracts the source $p_0 = \mathcal{N}(0, I_n)$ onto $p_1(\cdot \mid z^{(i)}) = \mathcal{N}(z^{(i)}, \sigma_{\min}^2 I_n)$ without self-intersections (same colour), while marginal paths across distinct targets $z^{(i)} \neq z^{(j)}$ still cross.}
 \label{fig:conditional_vs_marginal}
 \end{figure}
 
@@ -92,7 +92,7 @@ This way, starting from a flow and applying the push-forward change-of-variables
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{sections/images/GaussianOT.png}
-\caption{Conditional optimal transport probability path in 1D. The source Gaussian $p_0 = \mathcal{N}(0, 1)$ (blue) contracts towards $p_1(\cdot \mid z) = \mathcal{N}(z, \sigma_{\min}^2)$ (red) via intermediate Gaussian marginals $p_t(\cdot \mid z)$ (grey). Below the axis, the linear transport trajectories $\phi_t(x_0 \mid z)$.}
+\caption{Conditional optimal transport probability path in 1D. The source Gaussian $p_0 = \mathcal{N}(0, 1)$ (blue) contracts towards $p_1(\cdot \mid z) = \mathcal{N}(z, \sigma_{\min}^2)$ (red) via intermediate Gaussian marginals $p_t(\cdot \mid z)$ (grey). Below, the linear transport trajectories $\phi_t(x_0 \mid z)$.}
 \label{fig:conditional_gaussian_ot_1d}
 \end{figure}
 
@@ -112,9 +112,9 @@ In \cite{lipman2023flow}, the authors reverse this order by prescribing a Gaussi
 \begin{equation}
     u_t(x \mid z) = \frac{\sigma_t'(z)}{\sigma_t(z)}\big(x - \mu_t(z)\big) + \mu_t'(z).
 \end{equation}
-Reversing classical forward diffusion schedules ($s = 1 - t$) recovers:
+Reversing classical forward diffusion schedules ($s = 1 - t$) yields:
 \begin{itemize}
     \item \textbf{Variance Exploding (VE):} $\mu_t(z) = z$, $\sigma_t(z) = \sigma_{1 - t}$, giving $u_t(x \mid z) = -\frac{\sigma_{1 - t}'}{\sigma_{1 - t}} (x - z)$.
     \item \textbf{Variance Preserving (VP):} $\mu_t(z) = \alpha_{1 - t} z$, $\sigma_t(z) = \sqrt{1 - \alpha_{1 - t}^2}$ with $\alpha_s = e^{-\frac{1}{2} \int_0^s \beta(r)\,dr}$, giving $u_t(x \mid z) = -\frac{\alpha_{1-t}'}{1 - \alpha_{1-t}^2}(z - \alpha_{1-t} x)$.
 \end{itemize}
-Unlike the constant-velocity OT flow ($\mu_t(z) = tz$, $\sigma_t(z) = 1 - (1 - \sigma_{\min})t$), both diffusion paths exhibit nonlinear time scalings that curve trajectories and require finer numerical integration.
+Unlike the OT flow ($\mu_t(z) = tz$, $\sigma_t(z) = 1 - (1 - \sigma_{\min})t$), both diffusion paths generate curved trajectories and require finer numerical integration.

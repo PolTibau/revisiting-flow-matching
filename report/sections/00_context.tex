@@ -2,7 +2,9 @@
 \section{Context and Motivation}
 \label{sec:context}
 
-Generative modelling aims to draw samples from an unknown data distribution $q$ by transforming samples from a simple distribution $p_0$ (such as a standard Gaussian). Over the years, several methods appeared, and some of them later turned out to be particular cases of a more general framework. In this section, we give a brief tour through this evolution, ending with the method this project focuses on: \emph{Flow Matching}~\cite{lipman2023flow}.
+Generative modelling aims to draw samples from an unknown data distribution $q$ by transforming samples from a simple distribution $p_0$ (such as a standard Gaussian). Over the years, several methods appeared, and some of them later turned out to be particular cases of a more general framework.
+
+Although image and video synthesis are the most visible examples, generative modelling spans a wide range of applications across very different fields. These include scientific problems on non-Euclidean domains, such as global weather forecasting on the sphere with \emph{GenCast}~\cite{price2025probabilistic} (a manifold setting we revisit in Section~\ref{sec:manifolds}). In this section, we give a brief tour through this evolution, ending with the method this project focuses on: \emph{Flow Matching}~\cite{lipman2023flow}.
 
 Early approaches solved this problem with different trade-offs. \emph{Generative Adversarial Networks (GANs)}~\cite{goodfellow2014generative} train a generator that creates data samples from noise $x_0 \sim p_0$, while a discriminator tries to detect whether a sample is real or fake. This game produces realistic samples in a single pass, but GANs suffer from mode collapse, unstable training, and do not provide an explicit likelihood. Other methods such as \emph{Variational Autoencoders (VAEs)}~\cite{kingma2014auto} map data into a latent space and maximise an approximate likelihood; they are stable to train and cover the data distribution better, but often produce blurry samples. This motivates returning to the core goal: directly learning a transport map from $p_0$ to $q$ with exact likelihoods.
 
@@ -26,113 +28,7 @@ This gave birth to \emph{Continuous Normalizing Flows (CNFs)}~\cite{chen2018neur
 
 \begin{figure*}[t]
 \centering
-\resizebox{0.9\textwidth}{!}{%
-\begin{tikzpicture}[
-    >=Stealth,
-    box/.style={
-        rectangle, rounded corners=4pt, thick,
-        minimum width=3.45cm, minimum height=1.25cm,
-        text width=3.25cm, align=center, font=\footnotesize,
-        execute at begin node={\hyphenpenalty=10000 \exhyphenpenalty=10000}
-    },
-    flowbox/.style={box, draw=blue!70!black, fill=blue!8},
-    scorebox/.style={box, draw=orange!80!black, fill=orange!9},
-    diffbox/.style={box, draw=purple!70!black, fill=purple!8},
-    unifbox/.style={box, draw=teal!75!black, fill=teal!10},
-    fmbox/.style={box, draw=teal!85!black, fill=teal!20, very thick, minimum height=1.60cm},
-    arr/.style={->, thick, black!78, shorten >=2pt, shorten <=2pt},
-    darr/.style={<->, thick, dashed, black!65, shorten >=2pt, shorten <=2pt},
-    lbl/.style={font=\scriptsize, text=black!82, align=center}
-]
-
-% --- Timeline axis ---
-\draw[->, gray!55, thick] (-1.9, -3.85) -- (19.9, -3.85) node[right, font=\scriptsize, gray!75!black] {Time};
-\foreach \x/\yr in {0/2005--2016, 6.1/2018--2020, 11.8/2021, 17.8/2022--2023} {
-    \draw[gray!55, thick] (\x, -3.77) -- (\x, -3.93);
-    \node[font=\scriptsize, gray!75!black] at (\x, -4.18) {\yr};
-}
-
-% --- Column 1: Three independent roots ---
-\node[flowbox] (nf) at (0, 2.65) {%
-    \textbf{Normalizing Flows}\\[2pt]
-    {\scriptsize Discrete bijective layers}\\
-    {\scriptsize Exact $\log p$ via $\det J$}
-};
-
-\node[scorebox] (sm) at (0, 0.0) {%
-    \textbf{Score Matching \& DSM}\\[2pt]
-    {\scriptsize Learn $\nabla_x \log p$ (no $Z$)}\\
-    {\scriptsize Cond.\ $\equiv$ marginal grad.}
-};
-
-\node[diffbox] (diff) at (0, -2.65) {%
-    \textbf{Diffusion Models}\\[2pt]
-    {\scriptsize Fixed Gaussian noise steps}\\
-    {\scriptsize Learned reverse steps}
-};
-
-% --- Column 2: Scaling up ---
-\node[flowbox] (cnf) at (6.1, 2.65) {%
-    \textbf{CNFs (Neural ODEs)}\\[2pt]
-    {\scriptsize $dx/dt = v_\theta(t, x)$, free arch.}\\
-    {\scriptsize \emph{Needs ODE simulation}}
-};
-
-\node[scorebox] (smld) at (6.1, 0.0) {%
-    \textbf{Multi-Scale Score}\\[2pt]
-    {\scriptsize DSM across noise scales}\\
-    {\scriptsize Iterative score sampling}
-};
-
-\node[diffbox] (ddpm) at (6.1, -2.65) {%
-    \textbf{DDPM}\\[2pt]
-    {\scriptsize Noise-prediction loss}\\
-    {\scriptsize High-quality generation}
-};
-
-% --- Column 3: Continuous unification (Song et al. 2021) ---
-\node[unifbox] (sde) at (11.8, -1.40) {%
-    \textbf{Score SDEs}\\[2pt]
-    {\scriptsize Continuous noise (VE/VP)}\\
-    {\scriptsize \emph{Simulation-free} via DSM}
-};
-
-\node[unifbox] (pfo) at (11.8, 0.95) {%
-    \textbf{Probability Flow ODE}\\[2pt]
-    {\scriptsize Deterministic ODE}\\
-    {\scriptsize Same marginals $p_t$}
-};
-
-% --- Column 4: Flow Matching ---
-\node[fmbox] (fm) at (17.8, 1.90) {%
-    \textbf{Flow Matching}\\[2pt]
-    {\scriptsize \emph{Simulation-free} CNF}\\
-    {\scriptsize Direct regression on $v_\theta$}\\
-    {\scriptsize Straight OT paths (no SDE)}
-};
-
-% --- Column 1 -> Column 2 ---
-\draw[arr] (nf) -- node[lbl, above, yshift=2pt] {continuous time} node[lbl, below, yshift=-2pt] {$\log|\det J| \to -\operatorname{tr} J$} (cnf);
-\draw[arr] (sm) -- node[lbl, above, yshift=2pt] {multiple} node[lbl, below, yshift=-2pt] {noise scales} (smld);
-\draw[arr] (diff) -- node[lbl, above, yshift=2pt] {noise-prediction} node[lbl, below, yshift=-2pt] {loss} (ddpm);
-
-% --- Merge 1: DDPM <-> Multi-Scale Score ---
-\draw[darr] (smld) -- node[lbl, right, xshift=3pt] {equiv.\ loss\\(noise pred.\ $\equiv$ DSM)} (ddpm);
-
-% --- Merge 2: Multi-Scale Score + DDPM -> Score SDEs ---
-\draw[arr] (smld.east) -- node[lbl, above, sloped, yshift=1pt] {$N \to \infty$ (VE SDE)} (sde.north west);
-\draw[arr] (ddpm.east) -- node[lbl, below, sloped, yshift=-1pt] {$N \to \infty$ (VP SDE)} (sde.south west);
-
-% --- Merge 3: Score SDEs -> Probability Flow ODE -> CNF ---
-\draw[arr] (sde) -- node[lbl, right, xshift=3pt] {same marginals $p_t$} (pfo);
-\draw[darr, teal!80!black] (cnf.south east) -- node[lbl, above, sloped, yshift=1pt, text=teal!80!black] {restricted} node[lbl, below, sloped, yshift=-1pt, text=teal!80!black] {subclass of CNF} (pfo.north west);
-
-% --- Merge 4: Into Flow Matching ---
-\draw[arr, blue!75!black] (cnf.east) to[out=8, in=168] node[lbl, above, yshift=2pt, text=blue!75!black] {general deterministic CNF} (fm.north west);
-\draw[arr, teal!80!black] (pfo.east) to[out=0, in=200] node[lbl, below, yshift=-4pt, pos=0.52, text=teal!80!black] {keep cond.-marg.\ trick\\drop SDEs \& score} (fm.south west);
-
-\end{tikzpicture}%
-}
+\includegraphics[width=\textwidth]{sections/images/figure1.png}
 \caption{Genealogy and convergence of generative modelling paradigms towards Flow Matching.}
 \label{fig:generative_map}
 \end{figure*}
