@@ -395,12 +395,11 @@ and $\|Z\| \le R$ we also have
 \begin{equation*}
     \|X_t\| \le (1-t)\|X_0\| + tR ,
     \qquad
-    \|X_0\| - R \le \|Y_t\| \le \|X_0\| + R .
+    \|Y_t\| \le \|X_0\| + R .
 \end{equation*}
-We prove that, for $p = 2$ and $p = 4$, $\mathbb{E}[\ell^{p/2}]$ is finite if
-and only if $\mathbb{E}\|X_0\|^p$ is finite. For $p = 2$ this is the statement
-on $\mathbb{E}[\ell]$, and for $p = 4$ it is the statement on
-$\mathbb{E}[\ell^2]$, which is finite exactly when $\mathrm{Var}(\ell)$ is.
+We prove that, for $p = 2$ and $p = 4$, $\mathbb{E}[\ell^{p/2}]$ is finite if $\mathbb{E}\|X_0\|^p$ is finite. For $p = 2$ this is the statement
+on $\mathbb{E}[\ell]$, and for $p = 4$ it gives $\mathbb{E}[\ell^2] < \infty$,
+hence $\mathrm{Var}(\ell) < \infty$.
 
 \paragraph{Moments of the source make the loss finite.} By the triangle
 inequality and the bounds above,
@@ -414,56 +413,6 @@ for $\alpha, \beta \ge 0$, we get
 $\ell^{p/2} \le 2^p\big((1+K)^p\|X_0\|^p + b^p\big)$, whose expectation is
 finite when $\mathbb{E}\|X_0\|^p < \infty$.
 
-\paragraph{Without moments the loss is infinite.} By the reverse triangle
-inequality $\|\alpha - \beta\| \ge \|\alpha\| - \|\beta\|$ and the bounds above,
-\begin{align*}
-    \sqrt{\ell} &\ge \|Y_t\| - \|v_\theta(t,X_t)\| \\
-    &\ge \big(\|X_0\| - R\big) - \big(a + K(1-t)\|X_0\| + KR\big) \\
-    &= \big(1 - K(1-t)\big)\|X_0\| - c ,
-\end{align*}
-with $c = a + (1+K)R$. This bound shows where the loss blows up. The input $X_t$ contains the source
-only through $(1-t)X_0$, so the output of the network grows at most like
-$K(1-t)\|X_0\|$, while the target has norm at least $\|X_0\| - R$. For a sample
-in the heavy tail, $\|X_0\| \gg R$, the terms with $R$ are negligible, and near
-$t = 1$ the factor $K(1-t)$ is small, so the network cannot reach the target.
-
-Our goal is a bound of the form $\sqrt{\ell} \ge \kappa\|X_0\|$ with a constant
-$\kappa > 0$. Raising it to the power $p$ gives
-$\ell^{p/2} \ge \kappa^p\|X_0\|^p$, so if $\mathbb{E}\|X_0\|^p = \infty$ then also
-$\mathbb{E}[\ell^{p/2}] = \infty$. The bound above is not yet of this form, for
-two reasons. The coefficient $1 - K(1-t)$ can be negative, for instance at
-$t = 0$ when $K > 1$, and the constant $c$ makes the bound useless when
-$\|X_0\|$ is small. We remove these two obstacles in turn.
-
-\emph{Step 1, times near the end of the path.} Consider the times
-$t \ge 1 - \frac{1}{2K}$. For them $K(1-t) \le \frac12$, so the coefficient
-satisfies $1 - K(1-t) \ge \frac12$ and
-\begin{equation*}
-    \sqrt{\ell} \ge \tfrac12\|X_0\| - c .
-\end{equation*}
-Since $t$ is uniform on $[0,1]$, these times occur with probability
-$P = \min(1, \frac{1}{2K}) > 0$. Since $t$ is drawn independently of $X_0$,
-this event gives no information on $X_0$.
-
-\emph{Step 2, large samples.} If moreover $\|X_0\| \ge 4c$, then
-$c \le \frac14\|X_0\|$ and
-\begin{equation*}
-    \sqrt{\ell} \ge \tfrac12\|X_0\| - \tfrac14\|X_0\| = \tfrac14\|X_0\| ,
-\end{equation*}
-which is the bound we wanted, with $\kappa = \frac14$.
-
-\emph{Step 3, expectation.} Since $\ell \ge 0$, keeping in the expectation only
-the cases where both conditions hold can only make it smaller. In these cases
-$\ell^{p/2} \ge 4^{-p}\|X_0\|^p$, and the independence of $t$ and $X_0$ lets us
-factor out the probability $P$ of the first condition. Hence
-\begin{equation*}
-    \mathbb{E}[\ell^{p/2}] \ge \frac{P}{4^p}\,
-    \mathbb{E}\big[\|X_0\|^p\,\mathbf{1}_{\{\|X_0\| \ge 4c\}}\big] .
-\end{equation*}
-Finally, $\mathbb{E}\|X_0\|^p$ splits into the part where $\|X_0\| < 4c$, which
-is at most $(4c)^p$, and the part where $\|X_0\| \ge 4c$, which is the
-expectation on the right. If $\mathbb{E}\|X_0\|^p = \infty$, this second part
-must be infinite, and so is $\mathbb{E}[\ell^{p/2}]$.
 \hfill$\blacksquare$
 
 \section{Details of the Source Experiments}
@@ -473,13 +422,12 @@ Each source is sampled coordinatewise and rescaled so that its interquartile
 range matches that of $\mathcal{N}(0,1)$. The scale factor is
 $0.6745/q_{0.75}$, where $q_{0.75}$ is the upper quartile of the standard
 source. It equals $0.9731$ for Laplace, $0.9282$ for $t_5$, $0.8818$ for $t_3$
-and $0.6745$ for Cauchy. The code is in \texttt{experiments\_sources.py}.
+and $0.6745$ for Cauchy.
 
 Table~\ref{tab:sources_seeds} reports the results of every seed. Gaussian,
 Laplace and $t_5$ are stable across seeds, $t_3$ always shows mild spikes and a
 few escaped samples, while the Cauchy source varies by orders of magnitude from
-one seed to another, as expected from a training whose expected loss is not
-finite. Figure~\ref{fig:sources_loss} shows the training loss of every seed,
+one seed to another, as expected for a source without a finite mean. Figure~\ref{fig:sources_loss} shows the training loss of every seed,
 and Figure~\ref{fig:sources_seeds} the generated samples of seeds 1 and 2.
 
 \begin{table}[H]

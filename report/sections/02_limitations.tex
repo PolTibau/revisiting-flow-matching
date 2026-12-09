@@ -28,7 +28,7 @@ Since computing an exact OT map between $p_0$ and the intractable marginal $p_1$
     V_j(v^*) = \bigl\{ x_0 \in \mathcal{X} \\
         \;\big|\; \|x_0 - z^{(j)}\|^2 - v_j^* \le \|x_0 - z^{(k)}\|^2 - v_k^*, \;\; \forall k \neq j \bigr\},
 \end{multline}
-where each cell $V_j$ has the noise points associated to $z_j$, and carries probability mass $\frac{1}{N}$ at optimality (Figure~\ref{fig:laguerre_cells_real}).
+where each cell $V_j$ has the noise points associated to $z_j$, and carries probability mass $\frac{1}{N}$ at optimality (Figure~\ref{fig:laguerre_partition}).
 
 \begin{figure}[t!]
 \centering
@@ -240,13 +240,13 @@ Indeed, for this reasoning (see Appendix~\ref{app:euler}) no assumptions on $p_0
 \centering
 \begin{subfigure}{\textwidth}
     \centering
-    \includegraphics[width=0.64\textwidth]{sections/images/sources_one_step.pdf}
+    \includegraphics[width=\textwidth]{sections/images/sources_one_step.pdf}
     \phantomsubcaption
     \label{fig:one_step}
 \end{subfigure}
 \begin{subfigure}{\textwidth}
     \centering
-    \includegraphics[width=0.64\textwidth]{sections/images/sources_generated.pdf}
+    \includegraphics[width=\textwidth]{sections/images/sources_generated.pdf}
     \phantomsubcaption
     \label{fig:sources_generated}
 \end{subfigure}
@@ -287,15 +287,14 @@ Since the $\frac{1}{1-t}$ coefficient of the exact velocity field diverges as $t
 
 In inference, for two points $x, y$ and $hK < 1$, one Euler step of the network gives $\|(x + h v_\theta(t_k, x)) - (y + h v_\theta(t_k, y))\| \ge (1 - hK)\|x - y\|$. After $N$ steps, distances are thus compressed at most by $(1 - K/N)^N \approx e^{-K} > 0$, while the exact field needs a factor $0$. Far points of the source therefore remain far, and the generated distribution inherits the tail of the source. This agrees with the results stating that bi-Lipschitz maps cannot change the type of tail of their source~\cite{liang2022fat}.
 
-In training, near $t=1$ the input $X_t = tZ + (1-t)X_0$ contains the source only through $(1-t)X_0$, which is compressed, whereas the target $Y_t = Z - X_0$ contains it fully. Matching them would require a slope $\frac{1}{1-t}$, while the network has slope at most $K$. As a consequence (Appendix~\ref{app:moments_loss}):
 
-In training, near $t=1$ the input $X_t = tZ + (1-t)X_0$ contains the source only through $(1-t)X_0$, which is compressed, whereas the target $Y_t = Z - X_0$ contains it fully. Matching them would require a slope $\frac{1}{1-t}$, while the network has slope at most $K$, so for samples in the heavy tail we expect an error of the order of $\|X_0\|$. The moments of the source therefore can control those of the loss (Appendix~\ref{app:moments_loss}):
+In training, near $t=1$ the input $X_t = tZ + (1-t)X_0$ contains the source only through $(1-t)X_0$, which is compressed, whereas the target $Y_t = Z - X_0$ contains it fully. Matching them would require a slope $\frac{1}{1-t}$, while the network has slope at most $K$, so it is natural to think that the loss should inherit the moments of the source. We prove one direction (Appendix~\ref{app:moments_loss}):
 
 \begin{proposition}
 \label{prop:moments}
 Let $\ell = \|v_\theta(t, X_t) - Y_t\|^2$. For any $K$-Lipschitz $v_\theta$,
-$\mathbb{E}[\ell] < \infty$ if $\mathbb{E}\|X_0\|^2 < \infty$, and
-$\mathrm{Var}(\ell) < \infty$ if \mbox{$\mathbb{E}\|X_0\|^4 < \infty$}.
+$\mathbb{E}[\ell] < \infty$ if\/ $\mathbb{E}\|X_0\|^2 < \infty$, and
+$\mathrm{Var}(\ell) < \infty$ if\/ \mbox{$\mathbb{E}\|X_0\|^4 < \infty$}.
 \end{proposition}
 
 
@@ -326,7 +325,7 @@ Cauchy   & 1.51 & 6.97 & $5.1\cdot10^5$ \\
 \end{tabular}
 \end{table}
 
-Table~\ref{tab:sources} and Figure~\ref{fig:sources_generated} confirm the three predictions. For Gaussian, Laplace and $t_5$, $D$ stays small ($0.17$--$0.22$), almost no sample escapes and the loss is stable (ratio $1.3$--$1.4$). The $t_3$ source, which has a finite loss but no finite fourth moment, already shows loss spikes (ratio $3.8$) and a few spurious samples ($0.13\%$). However, the big distinction appears for the Cauchy source. Not only do almost $7\%$ of the samples escape, but the loss is also dominated by spikes (Figure~\ref{fig:sources_loss} in Appendix~\ref{app:sources_loss}), and even $D$ is notably larger compared with the other sources, confirming that such an unstable training prevents the network from learning the velocity field even at $t=0$.
+Table~\ref{tab:sources} and Figure~\ref{fig:sources_generated} confirm the three predictions. For Gaussian, Laplace and $t_5$, $D$ stays small ($0.17$--$0.22$), almost no sample escapes and the loss is stable (ratio $1.3$--$1.4$). The $t_3$ source, which has a finite loss but no finite fourth moment, already shows loss spikes (ratio $3.8$) and a few spurious samples ($0.13\%$). However, the big distinction appears for the Cauchy source. Not only do almost $7\%$ of the samples escape, but the loss is also dominated by spikes (Figure~\ref{fig:sources_loss} in Appendix~\ref{app:sources_loss}), and even $D$ is notably larger compared with the other sources, suggesting that such an unstable training prevents the network from learning the velocity field even at $t=0$.
 
 \subsubsection{Conclusions}
 Changing the source distribution is possible when the context requires it, although we saw that violating certain conditions degrades the performance of the model. While the source is irrelevant at $t=0$ and its tails are only rescaled by $1-t$ along the probability path, at the end a Lipschitz network cannot perform the remaining compression, so heavy tails survive into the samples and make training unstable. In practice, a source should satisfy $\mathbb{E}\|X_0\|^4 < \infty$, to keep the loss stable, and have tails no heavier than the data, to avoid spurious samples. For Student's $t_\nu$ this means $\nu > 4$, in agreement with $t_5$ behaving like the Gaussian while $t_3$ already shows spikes. Conversely, we expect that when the data are heavy-tailed, a Gaussian source cannot produce them, since the network would need to learn a decompression large enough to reach samples far from the modes. Finally, our study is limited to a 2D toy problem, a Lipschitz MLP, only 3 seeds and no gradient clipping, which could mitigate the spikes.
