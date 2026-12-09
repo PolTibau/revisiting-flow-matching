@@ -99,7 +99,7 @@ Tail index $\nu$ & $\infty$ & $\infty$ & $5$ & $3$ & $1$ \\
 \end{tabular}
 \end{table}
 
-Let us see how this directly affects the model. On the one hand, in training, the losses compared in Theorem~2 (Section~\ref{sec:cfm}) are finite only if $\mathbb{E}\|X_0\|^2 < \infty$, a condition also assumed in~\cite[Theorem 6]{lipman2024guide}, and their mini-batch estimates have finite variance only if $\mathbb{E}\|X_0\|^4 < \infty$ (see Appendix~\ref{app:moments_loss}). Laplace and $t_\nu$ with $\nu > 2$ satisfy the first condition, while Cauchy does not. For this reason, we also consider $t_3$, which has a finite loss but does not satisfy the finite variance condition. On the other hand, with a heavy-tailed source in inference, some of the sampled points lie very far from the data, so the flow needs to bring them back. In extreme cases the required compression is so large that some of them end up as spurious samples far from every mode.
+Let us see how this directly affects the model. On the one hand, in training, the losses compared in Theorem~2 (Section~\ref{sec:cfm}) are finite if $\mathbb{E}\|X_0\|^2 < \infty$, a condition also assumed in~\cite[Theorem 6]{lipman2024guide}, and their mini-batch estimates have finite variance if $\mathbb{E}\|X_0\|^4 < \infty$ (see Appendix~\ref{app:moments_loss}). Laplace and $t_\nu$ with $\nu > 2$ satisfy the first condition, while Cauchy does not. For this reason, we also consider $t_3$, which has a finite loss but does not satisfy the finite variance condition. On the other hand, with a heavy-tailed source in inference, some of the sampled points lie very far from the data, so the flow needs to bring them back. In extreme cases the required compression is so large that some of them end up as spurious samples far from every mode.
 
 Thus, heavier tails may help when data are heavy-tailed and a Gaussian source cannot produce extreme events, but such sources struggle when data are light-tailed. Furthermore, they always make training noisier. Subsequently, we go from $t = 0$ (Section~\ref{sec:t0}) through intermediate times (Section~\ref{sec:compression}) to $t \to 1$ (Section~\ref{sec:end}), where these effects are made precise.
 
@@ -167,14 +167,18 @@ In inference, for two points $x, y$ and $hK < 1$, one Euler step of the network 
 
 In training, near $t=1$ the input $X_t = tZ + (1-t)X_0$ contains the source only through $(1-t)X_0$, which is compressed, whereas the target $Y_t = Z - X_0$ contains it fully. Matching them would require a slope $\frac{1}{1-t}$, while the network has slope at most $K$. As a consequence (Appendix~\ref{app:moments_loss}):
 
+In training, near $t=1$ the input $X_t = tZ + (1-t)X_0$ contains the source only through $(1-t)X_0$, which is compressed, whereas the target $Y_t = Z - X_0$ contains it fully. Matching them would require a slope $\frac{1}{1-t}$, while the network has slope at most $K$, so for samples in the heavy tail we expect an error of the order of $\|X_0\|$. The moments of the source therefore can control those of the loss (Appendix~\ref{app:moments_loss}):
+
 \begin{proposition}
 \label{prop:moments}
 Let $\ell = \|v_\theta(t, X_t) - Y_t\|^2$. For any $K$-Lipschitz $v_\theta$,
-$\mathbb{E}[\ell] < \infty$ iff $\mathbb{E}\|X_0\|^2 < \infty$, and
-$\mathrm{Var}(\ell) < \infty$ iff \mbox{$\mathbb{E}\|X_0\|^4 < \infty$}.
+$\mathbb{E}[\ell] < \infty$ if $\mathbb{E}\|X_0\|^2 < \infty$, and
+$\mathrm{Var}(\ell) < \infty$ if \mbox{$\mathbb{E}\|X_0\|^4 < \infty$}.
 \end{proposition}
 
-Hence Gaussian and Laplace sources give a stable training, while $t_3$ will have a finite loss although unbounded fluctuations are expected. For the Cauchy source, we expect a very unstable training~\cite{yang2026heavy}, since the expected loss is not finite, so possibly the model will not be able to learn the suitable velocity field. Subsequently, we will explore this further experimentally.
+
+Hence Gaussian and Laplace sources give a stable training. For the converse, we could not prove it, but we expect the variance of the loss to be infinite for $t_3$ and its expectation to be infinite for Cauchy, leading to a very unstable training~\cite{yang2026heavy} in which the model possibly will not be able to learn the velocity field. Subsequently, we will see how the experiments run support this.
+
 
 \subsubsection{Experiments}
 We reuse the setting of the experiments in Appendix~\ref{sec:experiments} on a 2D bimodal dataset, two Gaussians centred at $(\pm 2, 0)$ with standard deviation $0.4$, which satisfies $\|Z\| \lesssim 4$. We compare Gaussian, Laplace, $t_5$, $t_3$ and Cauchy sources, rescaled to the same interquartile range. The network considered is an MLP with 4 linear layers of width 128 and SiLU activations, trained with Adam for 3000 steps with batches of 256 and $\sigma_{\min} = 0$. Samples are generated with 100 Euler steps, and all the results are averaged over 3 seeds (median for the loss spikes, per-seed results and further figures in Appendix~\ref{app:sources_loss}).
@@ -200,7 +204,7 @@ Cauchy   & 1.51 & 6.97 & $5.1\cdot10^5$ \\
 \end{tabular}
 \end{table}
 
-Table~\ref{tab:sources} and Figure~\ref{fig:sources_generated} confirm the three predictions. For Gaussian, Laplace and $t_5$, $D$ stays small ($0.17$--$0.22$), almost no sample escapes and the loss is stable (ratio $1.3$--$1.4$). The $t_3$ source, which has a finite loss but an infinite variance, already shows loss spikes (ratio $3.8$) and a few spurious samples ($0.13\%$). However, the big distinction appears for the Cauchy source. Not only do almost $7\%$ of the samples escape, but the loss is also dominated by spikes (Figure~\ref{fig:sources_loss} in Appendix~\ref{app:sources_loss}), and even $D$ is notably larger compared with the other sources, confirming that such an unstable training prevents the network from learning the velocity field even at $t=0$.
+Table~\ref{tab:sources} and Figure~\ref{fig:sources_generated} confirm the three predictions. For Gaussian, Laplace and $t_5$, $D$ stays small ($0.17$--$0.22$), almost no sample escapes and the loss is stable (ratio $1.3$--$1.4$). The $t_3$ source, which has a finite loss but no finite fourth moment, already shows loss spikes (ratio $3.8$) and a few spurious samples ($0.13\%$). However, the big distinction appears for the Cauchy source. Not only do almost $7\%$ of the samples escape, but the loss is also dominated by spikes (Figure~\ref{fig:sources_loss} in Appendix~\ref{app:sources_loss}), and even $D$ is notably larger compared with the other sources, confirming that such an unstable training prevents the network from learning the velocity field even at $t=0$.
 
 \subsubsection{Conclusions}
 Changing the source distribution is possible when the context requires it, although we saw that violating certain conditions degrades the performance of the model. While the source is irrelevant at $t=0$ and its tails are only rescaled by $1-t$ along the probability path, at the end a Lipschitz network cannot perform the remaining compression, so heavy tails survive into the samples and make training unstable. In practice, a source should satisfy $\mathbb{E}\|X_0\|^4 < \infty$, to keep the loss stable, and have tails no heavier than the data, to avoid spurious samples. For Student's $t_\nu$ this means $\nu > 4$, in agreement with $t_5$ behaving like the Gaussian while $t_3$ already shows spikes. Conversely, we expect that when the data are heavy-tailed, a Gaussian source cannot produce them, since the network would need to learn a decompression large enough to reach samples far from the modes. Finally, our study is limited to a 2D toy problem, a Lipschitz MLP, only 3 seeds and no gradient clipping, which could mitigate the spikes.
