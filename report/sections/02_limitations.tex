@@ -6,24 +6,24 @@
 \subsection{How can we efficiently couple noise with data?}
 \label{sec:preprocessing}
 
-Although the CFM loss is computed over individual conditional paths $X_1 - X_0$, its minimiser is the marginal vector field $u_t(x) = \mathbb{E}_{(X_0, X_1)\sim\pi}[X_1 - X_0 \mid X_t = x]$, with $X_t = \phi_t(X_0, X_1)$. When $\pi$ is an independent coupling, trajectories heading towards different data points $z^{(i)} \neq z^{(j)}$ still intersect across the space, forcing $u_t(x)$ to average conflicting directions and producing curved marginal paths that require many ODE steps at inference. To straighten $u_t(x)$ and enable accurate generation with very few function evaluations (NFE), we must design a better coupling $\pi(x_0, x_1)$ between noise samples $x_0 \sim p_0 = \mathcal{N}(0, I_n)$ and smoothed targets $x_1 \sim p_1$, where $p_1(x_1) = \int \mathcal{N}(x_1 \mid z, \sigma_{\min}^2 I_n)\,q(z)\,dz$ (or $p_1 = \frac{1}{N}\sum_{i=1}^N \mathcal{N}(z^{(i)}, \sigma_{\min}^2 I_n)$ for a discrete dataset $\{z^{(i)}\}_{i=1}^N$).
+Although the CFM loss is computed over individual conditional paths $X_1 - X_0$, its minimiser is the marginal vector field $u_t(x) = \mathbb{E}_{(X_0, X_1)\sim\pi}[X_1 - X_0 \mid X_t = x]$, with $X_t = \phi_t(X_0, X_1)$. When $\pi$ is an independent coupling, trajectories going into different data points $z^{(i)} \neq z^{(j)}$ still intersect across the space, forcing $u_t(x)$ to average conflicting directions and producing curved marginal paths that require many ODE steps at inference. To make $u_t(x)$ straight and enable accurate generation with very few function evaluations (NFE), we must design a better coupling $\pi(x_0, x_1)$ between noise samples $x_0 \sim p_0 = \mathcal{N}(0, I_n)$ and targets $x_1 \sim p_1$, where $p_1(x_1) = \int \mathcal{N}(x_1 \mid z, \sigma_{\min}^2 I_n)\,q(z)\,dz$ (or $p_1 = \frac{1}{N}\sum_{i=1}^N \mathcal{N}(z^{(i)}, \sigma_{\min}^2 I_n)$ for a discrete dataset $\{z^{(i)}\}_{i=1}^N$).
 
 \subsubsection{Independent coupling}
 
-Here, noise samples $x_0 \sim p_0$ and data points $z \sim q$ are drawn independently from $p_0 \otimes q = p_0(x_0)\,q(z)$, and $x_0$ is then mapped via the conditional Brenier map $x_1 = T(x_0 \mid z) = z + \sigma_{\min} x_0$, inducing:
+Here, noise samples $x_0 \sim p_0$ and data points $z \sim q$ are paired independently from $p_0 \otimes q = p_0(x_0)\,q(z)$, and $x_0$ is then mapped via the conditional Brenier map $x_1 = T(x_0 \mid z) = z + \sigma_{\min} x_0$, inducing:
 \begin{equation}
     \pi_{\text{ind}}(x_0, x_1) = \int \delta_{T(x_0 \mid z)}(x_1)\, p_0(x_0)\, q(z)\, dz.
 \end{equation}
-This ignores any geometric similarity between $p_0$ and $q$. Moreover, we can quantify the trajectory averaging in $u_t(x)$ via the irreducible conditional variance:
+This ignores any geometric similarity between $p_0$ and $q$. Moreover, we can measure the trajectory averaging in $u_t(x)$ with the irreducible conditional variance:
 \begin{multline}
     \mathcal{C}(\pi) = \\ \int_0^1 
     \mathbb{E}_{(X_0, X_1) \sim \pi} \left[ \left\| (X_1 - X_0) - u_t\big(\phi_t(X_0, X_1)\big) \right\|^2 \right] dt,
 \end{multline}
-which decomposes the objective as $\mathcal{L}_{\text{CFM}}(\theta) = \mathcal{L}_{\text{FM}}(\theta) + \mathcal{C}(\pi)$. Because $\mathcal{C}(\pi)$ does not depend on $\theta$, it sets a strict lower bound on $\mathcal{L}_{\text{CFM}}(\theta)$ even for an exact network. Under $\pi_{\text{ind}}$, frequent marginal crossings (Figure~\ref{fig:independent_coupling}) guarantee $\mathcal{C}(\pi_{\text{ind}}) > 0$, producing noisier gradients and curved trajectories that require many solver steps at inference.
+which decomposes the objective as $\mathcal{L}_{\text{CFM}}(\theta) = \mathcal{L}_{\text{FM}}(\theta) + \mathcal{C}(\pi)$. As $\mathcal{C}(\pi)$ does not depend on $\theta$, it sets a lower bound on $\mathcal{L}_{\text{CFM}}(\theta)$. Under $\pi_{\text{ind}}$, marginal crossings (Figure~\ref{fig:independent_coupling}) guarantee $\mathcal{C}(\pi_{\text{ind}}) > 0$, producing curved trajectories that require many solver steps at inference.
 
 \subsubsection{Semi-discrete OT coupling}
 
-Since computing an exact OT map between $p_0$ and the intractable marginal $p_1$ is infeasible, we sample $N$ data points and formulate a global semi-discrete OT problem \cite{peyre2019computational} coupling the continuous source $\alpha = p_0$ to the empirical target $\beta = \frac{1}{N}\sum_{i=1}^N \delta_{z^{(i)}}$. Following the dual derivation in Appendix~\ref{Laguerre cells}, the optimal dual potentials $v^* = (v_1^*, \dots, v_N^*)$ partition the noise space $\mathcal{X}$ into $N$ polyhedral Laguerre cells:
+Since computing an exact OT map between $p_0$ and the intractable marginal $p_1$ is infeasible, we sample $N$ data points and formulate a semi-discrete OT problem \cite{peyre2019computational} coupling the continuous source $\alpha = p_0$ to the empirical target $\beta = \frac{1}{N}\sum_{i=1}^N \delta_{z^{(i)}}$. Following the dual derivation in Appendix~\ref{Laguerre cells}, the optimal dual potentials $v^* = (v_1^*, \dots, v_N^*)$ partition the noise space $\mathcal{X}$ into $N$ polyhedral Laguerre cells:
 \begin{multline}
     V_j(v^*) = \bigl\{ x_0 \in \mathcal{X} \\
         \;\big|\; \|x_0 - z^{(j)}\|^2 - v_j^* \le \|x_0 - z^{(k)}\|^2 - v_k^*, \;\; \forall k \neq j \bigr\},
@@ -33,18 +33,15 @@ where each cell $V_j$ has the noise points associated to $z_j$, and carries prob
 \begin{figure}[t!]
     \centering
     \includegraphics[width=\columnwidth]{sections/images/SD_OT.png}
-    \caption{Semi-discrete OT coupling. Each noise sample $x_0 \in V_i$ is assigned to its corresponding data centre $z^{(i)}$ and paired with a perturbed target $x_1 \sim \mathcal{N}(z^{(i)}, \sigma_{\min}^2 I_n)$, preventing crossings across distinct targets. Each Laguerre cell, its data point and its arrows share the same colour.}
+    \caption{Semi-discrete OT coupling. Each noise sample $x_0 \in V_i$ is assigned to its corresponding data centre $z^{(i)}$ and paired with a perturbed target $x_1 \sim \mathcal{N}(z^{(i)}, \sigma_{\min}^2 I_n)$, preventing crossings across distinct targets.}
     \label{fig:semidiscrete_coupling}
 \end{figure}
 
 During training, we sample $x_0 \sim p_0$, identify its cell $V_i$, and draw $x_1 = z^{(i)} + \sigma_{\min}\epsilon$ with $\epsilon \sim \mathcal{N}(0, I_n)$ 
 
+\paragraph{Positive aspects:} This is the globally optimal assignment. It eliminates trajectory crossings \textbf{both conditionally and marginally} as $\sigma_{\min} \to 0$, driving $\mathcal{C}(\pi_{\text{SD-OT}}) \to 0$ so that $u_t(x) = X_1 - X_0$ through straight paths (with only residual crossings near $t=1$), enabling a very fast inference.
 
-\textit{(since $p_0(\cdot \mid z^{(i)})$ is truncated rather than full Gaussian, we cannot apply $\sigma_{\min}x_0 + z^{(i)}$). This remains a valid conditional construction because $\frac{1}{N}\sum_{i=1}^N p_0(\cdot \mid z^{(i)}) = p_0$.})
-
-\paragraph{Positive aspects:} This is the globally optimal assignment. It eliminates trajectory crossings \textbf{both conditionally and marginally} as $\sigma_{\min} \to 0$, driving $\mathcal{C}(\pi_{\text{SD-OT}}) \to 0$ so that $u_t(x) = X_1 - X_0$ along straight paths (with only residual crossings near $t=1$), enabling fast few-step inference.
-
-\paragraph{Negative aspects:} Optimising $N$ dual variables and performing an $\mathcal{O}(N \cdot n)$ nearest-cell search at every step becomes costly for large $N$ and high dimensions. Furthermore, numerical dual optimisation yields only approximate cell masses ($\approx 1/N$), causing oversampling or undersampling across Laguerre cells, while the semidiscrete transport map is discontinuous at cell boundaries, making the resulting velocity field difficult for an MLP to approximate smoothly. These limitations motivate the more scalable alternative we propose next.
+\paragraph{Negative aspects:} Optimising $N$ dual variables and performing an $\mathcal{O}(N \cdot n)$ nearest-cell search at every step becomes expensive for large $N$ and high dimensions. Furthermore, there are two problems: numerical dual optimisation yields only approximate cell masses ($\approx 1/N$), causing oversampling or undersampling in Laguerre cells, while the semidiscrete transport map is discontinuous at cell boundaries, yielding a velocity field which is difficult to approximate for an MLP. These limitations motivate the more scalable alternative we propose next.
 
 \subsubsection{Mini-batch OT coupling}
 
@@ -54,18 +51,18 @@ As a scalable alternative when $N$ is large, we draw batches $\{x_0^{(i)}, x_1^{
 \end{equation}
 using the Hungarian algorithm in $\mathcal{O}(B^3)$ time (or Sinkhorn in $\mathcal{O}(B^2)$ per iteration), and train on the matched pairs $(x_0^{(i)}, x_1^{(\sigma^*(i))})$ (Figure~\ref{fig:minibatch_ot_coupling}).
 
-\paragraph{Positive aspects:} Accounting for batch-level geometry lowers regression target variance and yields much straighter flows than independent coupling. Moreover, it is done without precomputing global potentials, so it is more time efficient.
+\paragraph{Positive aspects:} Batch-level geometry yields much straighter flows than independent coupling. Moreover, it is done without precomputing global potentials, so it is more time efficient.
 
-\paragraph{Negative aspects:} Enforcing a one-to-one permutation within each batch deviates from the global OT plan: if multiple batch noise samples fall into the same global Laguerre cell, mini-batch OT forces them towards distinct data points, reintroducing some crossings across batches. This approximation error shrinks as $B$ increases (at higher per-step cost) and reduces to independent coupling when $B=1$.
+\paragraph{Negative aspects:} A one-to-one permutation within each batch might differ from the semi-discrete OT plan: if multiple batch noise samples fall into the same Laguerre cell, mini-batch OT forces them towards distinct data points, inducing some crossings across batches. As $B$ increases, this error becomes lower, while with $B = 1$ it reduces to independent coupling.
 
 \subsubsection{Conclusions}
 
-These are different ways to couple noise with data, each one with its own trade-offs, but it seems quite clear then putting some effort into preprocessing complex couplings can significantly improve the quality of the learned vector field and the speed of inference. During the experiments (Appendix \ref{sec:experiments}), we conclude that mini-batch OT offers the best practical trade-off: runs faster than semidiscrete OT, reduces $\mathcal{C}(\pi)$ and yields great two-step generation quality results. Even a modest batch size (\textbf{MB-OT ($B=16$)}) already performs significantly better than independent coupling, and larger batch sizes (\textbf{MB-OT ($B=64$)}) yield near-optimal results.
+These are different ways to couple noise with data, each one with its own pros and cons, but it seems quite clear then putting some effort into preprocessing complex couplings can significantly improve the quality of the learned vector field and the speed of inference. During the experiments (Appendix \ref{sec:experiments}), we conclude that mini-batch OT offers the best practical trade-off: runs faster than semidiscrete OT, reduces $\mathcal{C}(\pi)$ and yields great two-step generation quality results. Even a low batch size (MB-OT ($B=16$)) already performs significantly better than independent coupling, and larger batch sizes (MB-OT ($B=64$)) yield almost optimal results.
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{sections/images/MiniBatch.png}
-\caption{Mini-batch OT coupling ($B=6$). Ordered noise samples $x_0^{(1)}, \dots, x_0^{(6)} \sim \mathcal{N}(0, I_n)$ and randomly indexed data samples $z^{(1)}, \dots, z^{(6)} \sim q$ are drawn independently in a batch. Solving the discrete optimal assignment pairs each $x_0^{(k)}$ with the nearest Gaussian neighbourhood $\mathcal{N}(z^{(i)}, \sigma_{\min}^2 I_n)$}
+\caption{Mini-batch OT coupling ($B=6$). Noise samples $x_0^{(1)}, \dots, x_0^{(6)} \sim \mathcal{N}(0, I_n)$ and random data samples $z^{(1)}, \dots, z^{(6)} \sim q$ are drawn independently in a batch.}
 \label{fig:minibatch_ot_coupling}
 \end{figure}
 
@@ -209,10 +206,9 @@ Changing the source distribution is possible when the context requires it, altho
 
 \subsection{Data on non-Euclidean domains}
 \label{sec:manifolds}
-While generative models have recently made great advances in fitting data distributions in Euclidean spaces, there are still challenges in dealing with data residing in non-Euclidean spaces, specifically on general manifolds. Throughout this report we have assumed that data live in $\mathbb{R}^n$.
+Generative models have made great advances in fitting data distributions in Euclidean spaces, but there are still challenges related to dealing with data residing in non-Euclidean spaces, specifically on general manifolds. Throughout this report we have assumed that data live in $\mathbb{R}^n$.
 
-This is a limitation, since in many applications data lie on non-Euclidean domains (spheres, tori, geospatial data), and models must be adapted to these spaces. The standard extension of Flow Matching to this setting is Riemannian Flow Matching (RFM)~\cite{chen2024riemannian}, which we briefly
-describe.
+This is a limitation, since in many applications data live on non-Euclidean domains (spheres, tori, geospatial data), and models must be adapted to these spaces. The standard extension of Flow Matching to this setting is Riemannian Flow Matching (RFM)~\cite{chen2024riemannian}, which we briefly describe.
 
 Let $\mathcal{M}$ be a complete, connected smooth Riemannian manifold with metric $g$, and let $q$ and $p_0$ be probability densities on $\mathcal{M}$. Two changes are needed in the CFM loss. First, $v_\theta(t,x)$ must output vectors in the tangent space $T_x\mathcal{M}$ (Figure~\ref{fig:tangent}). Second, the error is measured with the Riemannian norm,
 \begin{equation}
@@ -224,16 +220,15 @@ Let $\mathcal{M}$ be a complete, connected smooth Riemannian manifold with metri
 
 The real difficulty is the conditional flow $\phi_t(x_0\mid z)$: the interpolant $(1-t)x_0 + tz$ we have used during the report takes advantage of the vector space structure of $\mathbb{R}^n$, and in general there is no such straight path on $\mathcal{M}$.
 
-RFM bypasses this by building the flow from an auxiliary premetric $d:\mathcal{M}\times\mathcal{M}\to\mathbb{R}$, which measures how close $x$ is
-to $z$ and must satisfy, for all $x,y\in\mathcal{M}$:
+RFM tackles this by building the flow from an auxiliary premetric $d:\mathcal{M}\times\mathcal{M}\to\mathbb{R}$, which measures how close $x$ is
+to $z$. It must satisfy, for all $x,y\in\mathcal{M}$:
 (i) $d(x,y)\ge 0$; (ii) $d(x,y)=0$ if and only if $x=y$; and (iii) $\nabla d(x,y)\neq 0$ whenever $x\neq y$, with $\nabla=\nabla_x$ the
-Riemannian gradient. Unlike a distance, no symmetry or triangle inequality is required. Recall that property~(ii) ensures that $z$ is the unique point with zero premetric. The goal is therefore to design a conditional flow whose premetric to $z$ contracts monotonically relative to its initial value. Given a differentiable decreasing schedule $\kappa(t)$ with $\kappa(0)=1$ and $\kappa(1)=0$, we impose that the premetric to $z$ decays at the rate prescribed by $\kappa$:
+Riemannian gradient. Unlike a distance, no symmetry or triangle inequality is required. Recall that property~(ii) ensures that $z$ is the unique point with zero premetric. The goal is therefore to design a conditional flow whose premetric to $z$ decreases monotonically relative to its initial value. Given a differentiable decreasing schedule $\kappa(t)$ with $\kappa(0)=1$ and $\kappa(1)=0$, we impose that the premetric to $z$ decreases at the rate set by $\kappa$:
 \begin{equation}
     d\big(\phi_t(x_0\mid z),\, z\big) = \kappa(t)\, d(x_0, z).
     \label{eq:premetric_flow}
 \end{equation}
-At $t=1$ this gives $d(\phi_1(x_0\mid z),z)=0$, so by (ii) every point is transported to $z$. Among all vector fields generating a flow that satisfies
-this condition, the one of minimal norm is
+At $t=1$ this gives $d(\phi_1(x_0\mid z),z)=0$, so by (ii) every point is transported to $z$. Among all vector fields generating a flow that satisfies this condition, the one of minimal norm is
 \begin{equation}
     u_t(x\mid z) = \frac{d\log\kappa(t)}{dt}\; d(x,z)\;
     \frac{\nabla d(x,z)}{\|\nabla d(x,z)\|_g^2},
@@ -242,14 +237,14 @@ this condition, the one of minimal norm is
 which is well defined for $x\neq z$ thanks to (iii).
 
 \vspace{0.5em}
-By looking at the premetric, one of the most natural choices is the geodesic distance $d_g$, for which $\phi_t(x_0\mid z)$ is the constant-speed geodesic path from $x_0$ to $z$. Although $\mathcal{M}$ is curved, the tangent space $T_z\mathcal{M}$ at the
-data point $z$ is a flat vector space, where linear interpolation is well defined. We define two maps: the \emph{logarithm map} $\log_z(x_0)\in T_z\mathcal{M}$ returns the tangent vector at $z$ pointing towards $x_0$ whose length is the geodesic distance $d_g(z,x_0)$. Conversely, the \emph{exponential map} $\exp_z(v)$ follows the geodesic starting at $z$ with
-initial velocity $v\in T_z\mathcal{M}$ for unit time. The geodesic path is then obtained by shrinking $\log_z(x_0)$ linearly in the tangent space and mapping it back to the manifold,
+By looking at the premetric, one of the most natural choices is the geodesic distance $d_g$, for which $\phi_t(x_0\mid z)$ is the geodesic path from $x_0$ to $z$. Although $\mathcal{M}$ is curved, the tangent space $T_z\mathcal{M}$ at the
+data point $z$ is a flat vector space, where linear interpolation is well defined. We define two maps: the \emph{logarithm map} $\log_{x_0}(z)\in T_{x_0}\mathcal{M}$ returns the tangent vector at $x_0$ pointing to $z$ whose length is the geodesic distance $d_g(x_0,z)$. Conversely, the \emph{exponential map} $\exp_{x_0}(v)$ follows the geodesic starting at $x_0$ with
+initial velocity $v\in T_{x_0}\mathcal{M}$ for unit time. The geodesic path is then obtained by shrinking $\log_{x_0}(z)$ linearly in the tangent space and mapping it back to the manifold,
 \begin{equation}
-    x_t = \phi_t(x_0\mid z) = \exp_z\!\big(\kappa(t)\,\log_z(x_0)\big),
+    x_t = \phi_t(x_0\mid z) = \exp_{x_0}\!\big((1-\kappa(t))\,\log_{x_0}(z)\big),
 \end{equation}
-which satisfies $x_0=\exp_z(\log_z(x_0))$ at $t=0$ and $x_1=\exp_z(0)=z$ at $t=1$. On manifolds where $\exp$ and $\log$ have closed-form expressions (hypersphere, hyperbolic space, torus), $x_t$ can be sampled directly, without simulating any ODE, so training remains simulation-free (Figure~\ref{fig:poincare}). For $\mathcal{M}=\mathbb{R}^n$ we have $\exp_z(v)=z+v$ and $\log_z(x_0)=x_0-z$, hence
-$x_t=z+(1-t)(x_0-z)=(1-t)x_0+tz$ with $\kappa(t)=1-t$, and we recover exactly the linear interpolant and the CFM loss of this report.
+which satisfies $x_0=\exp_{x_0}(0)$ at $t=0$ and $x_1=\exp_{x_0}(\log_{x_0}(z))=z$ at $t=1$. On manifolds where $\exp$ and $\log$ have closed-form expressions (hyperbolic space, torus), $x_t$ can be sampled directly, without simulating any ODE, so training remains simulation-free (Figure~\ref{fig:poincare}). For $\mathcal{M}=\mathbb{R}^n$ we have $\exp_{x_0}(v)=x_0+v$ and $\log_{x_0}(z)=z-x_0$, hence
+$x_t=x_0+t(z-x_0)=(1-t)x_0+tz$ with $\kappa(t)=1-t$, and we recover the linear interpolant and the CFM loss of this report.
 
 \begin{figure}[!t]
 \centering
