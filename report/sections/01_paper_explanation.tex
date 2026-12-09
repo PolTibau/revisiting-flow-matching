@@ -48,7 +48,53 @@ A first approach could be the \emph{independent conditional coupling}, which tak
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\columnwidth]{sections/images/IndependentCoupling.png}
+\begin{tikzpicture}[
+    >=Stealth,
+    scale=0.85,
+    every node/.style={font=\small},
+    source/.style={draw=gray!70, fill=gray!8, thick},
+    target/.style={draw=gray!50, fill=gray!5, dashed, thick},
+    pt/.style={circle, fill=black!85, inner sep=1.8pt},
+    tgtpt/.style={circle, fill=blue!75!black, inner sep=1.6pt},
+    normal/.style={draw=blue!75!black, fill=blue!8, thick},
+    ray/.style={draw=blue!75!black, thick, ->}
+]
+    % Source distribution
+    \draw[source] (0,0) circle (1.55cm);
+    
+    % Target distribution
+    \draw[target] (5.5,0) circle (2.1cm);
+
+    % Target Gaussians
+    \draw[normal] (4.7, 1.15) circle (0.42cm);
+    \fill[black] (4.7, 1.15) circle (1.8pt);
+
+    \draw[normal] (6.3, 0.65) circle (0.42cm);
+    \fill[black] (6.3, 0.65) circle (1.8pt) node[above right=-1pt] {$z$};
+
+    \draw[normal] (6.2, -0.75) circle (0.42cm);
+    \fill[black] (6.2, -0.75) circle (1.8pt);
+
+    \draw[normal] (4.7, -1.15) circle (0.42cm);
+    \fill[black] (4.7, -1.15) circle (1.8pt);
+
+    % Source points
+    \node[pt] (x1) at (-0.3, 0.85) {};
+    \node[pt] (x2) at (0.35, 0.25) {};
+    \node[pt] (x3) at (-0.5, -0.3) {};
+    \node[pt] (x4) at (0.15, -0.9) {};
+
+    % Target samples & crossing arrows
+    \node[tgtpt] (y1) at (4.55, 1.05) {};
+    \node[tgtpt] (y2) at (6.15, 0.55) {};
+    \node[tgtpt] (y3) at (6.05, -0.65) {};
+    \node[tgtpt] (y4) at (4.82, -1.05) {};
+
+    \draw[ray] (x1) -- (y4);
+    \draw[ray] (x2) -- (y3);
+    \draw[ray] (x3) -- (y2);
+    \draw[ray] (x4) -- (y1);
+\end{tikzpicture}
 \caption{Independent coupling $\pi = p_0 \otimes p_1$. Noise samples $x_0 \sim \mathcal{N}(0, I_n)$ are paired at random with target samples $x_1 \sim \mathcal{N}(z^{(i)}, \sigma_{\min}^2 I_n)$ drawn around data points $z^{(i)} \sim q$, producing intersections and curved ODE trajectories.}
 \label{fig:independent_coupling}
 \end{figure}
@@ -73,7 +119,53 @@ Since $v_\theta(t,x)$ does not receive $z$ as input, minimising $\mathcal{L}_{\m
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\columnwidth]{sections/images/ConditionalOT.png}
+\begin{tikzpicture}[
+    >=Stealth,
+    scale=0.85,
+    every node/.style={font=\small},
+    source/.style={draw=gray!70, fill=gray!8, thick},
+    target/.style={draw=gray!50, fill=gray!5, dashed, thick},
+    pt/.style={circle, fill=black!85, inner sep=1.8pt},
+    rayblue/.style={draw=blue!75!black, thick, ->},
+    rayteal/.style={draw=teal!80!black, thick, ->},
+    rayred/.style={draw=red!75!black, thick, ->}
+]
+    % Source distribution
+    \draw[source] (0,0) circle (1.55cm);
+    
+    % Target distribution
+    \draw[target] (5.5,0) circle (2.1cm);
+
+    % Target Gaussians
+    \draw[draw=blue!75!black, fill=blue!8, thick] (4.8, 1.2) circle (0.42cm);
+    \fill[black] (4.8, 1.2) circle (1.8pt) node[above right=-1pt] {$z$};
+
+    \draw[draw=teal!80!black, fill=teal!8, thick] (6.3, 0.0) circle (0.42cm);
+    \fill[black] (6.3, 0.0) circle (1.8pt);
+
+    \draw[draw=red!75!black, fill=red!8, thick] (4.8, -1.2) circle (0.42cm);
+    \fill[black] (4.8, -1.2) circle (1.8pt);
+
+    % Source points
+    \node[pt] (x1) at (0.1, 0.9) {};
+    \node[pt] (x2) at (-0.85, 0.0) {};
+    \node[pt] (x3) at (0.1, -0.9) {};
+
+    % Blue rays (top target)
+    \draw[rayblue] (x1) -- (4.72, 1.45);
+    \draw[rayblue] (x2) -- (4.48, 1.20);
+    \draw[rayblue] (x3) -- (4.72, 0.92);
+
+    % Teal rays (middle target)
+    \draw[rayteal] (x1) -- (6.22, 0.28);
+    \draw[rayteal] (x2) -- (5.96, 0.0);
+    \draw[rayteal] (x3) -- (6.22, -0.28);
+
+    % Red rays (bottom target)
+    \draw[rayred] (x1) -- (4.72, -0.92);
+    \draw[rayred] (x2) -- (4.48, -1.20);
+    \draw[rayred] (x3) -- (4.72, -1.45);
+\end{tikzpicture}
 \caption{Conditional vs.\ marginal trajectories. For each data sample $z^{(i)}$, the conditional OT flow contracts the source $p_0 = \mathcal{N}(0, I_n)$ onto $p_1(\cdot \mid z^{(i)}) = \mathcal{N}(z^{(i)}, \sigma_{\min}^2 I_n)$ without self-intersections (same colour), while marginal paths across distinct targets $z^{(i)} \neq z^{(j)}$ still cross.}
 \label{fig:conditional_vs_marginal}
 \end{figure}
@@ -91,7 +183,7 @@ This way, starting from a flow and applying the push-forward change-of-variables
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\columnwidth]{sections/images/GaussianOT.png}
+\includegraphics[width=\columnwidth]{sections/images/GaussiansOT_manual.jpg}
 \caption{Conditional optimal transport probability path in 1D. The source Gaussian $p_0 = \mathcal{N}(0, 1)$ (blue) contracts towards $p_1(\cdot \mid z) = \mathcal{N}(z, \sigma_{\min}^2)$ (red) via intermediate Gaussian marginals $p_t(\cdot \mid z)$ (grey). Below, the linear transport trajectories $\phi_t(x_0 \mid z)$.}
 \label{fig:conditional_gaussian_ot_1d}
 \end{figure}

@@ -31,10 +31,74 @@ Since computing an exact OT map between $p_0$ and the intractable marginal $p_1$
 where each cell $V_j$ has the noise points associated to $z_j$, and carries probability mass $\frac{1}{N}$ at optimality (Figure~\ref{fig:laguerre_cells_real}).
 
 \begin{figure}[t!]
-    \centering
-    \includegraphics[width=\columnwidth]{sections/images/SD_OT.png}
-    \caption{Semi-discrete OT coupling. Each noise sample $x_0 \in V_i$ is assigned to its corresponding data centre $z^{(i)}$ and paired with a perturbed target $x_1 \sim \mathcal{N}(z^{(i)}, \sigma_{\min}^2 I_n)$, preventing crossings across distinct targets.}
-    \label{fig:semidiscrete_coupling}
+\centering
+\begin{tikzpicture}[
+    >=Stealth,
+    scale=0.85,
+    every node/.style={font=\small},
+    source/.style={draw=gray!70, fill=gray!8, thick},
+    target/.style={draw=gray!50, fill=gray!5, dashed, thick},
+    cell/.style={draw=gray!70, dashed, thick}
+]
+    % Source distribution (no cell fills)
+    \draw[source] (0,0) circle (1.55cm);
+
+    % Laguerre partition lines
+    \coordinate (O) at (-0.1, 0.15);
+    \draw[cell] (O) -- (80:1.55cm);
+    \draw[cell] (O) -- (155:1.55cm);
+    \draw[cell] (O) -- (205:1.55cm);
+    \draw[cell] (O) -- (275:1.55cm);
+    \draw[cell] (O) -- (-5:1.55cm);
+
+    % Target distribution
+    \draw[target] (5.5,0) circle (2.1cm);
+
+    % 1. Blue (top-left)
+    \draw[draw=blue!75!black, fill=blue!8, thick] (4.8, 1.35) circle (0.38cm);
+    \fill[blue!75!black] (4.8, 1.35) circle (1.6pt);
+    \node[circle, fill=blue!75!black, inner sep=1.7pt] (b1) at (-0.3, 1.05) {};
+    \node[circle, fill=blue!75!black, inner sep=1.7pt] (b2) at (-0.8, 0.65) {};
+    \node[circle, fill=blue!75!black, inner sep=1.6pt] (bt1) at (4.65, 1.45) {};
+    \node[circle, fill=blue!75!black, inner sep=1.6pt] (bt2) at (4.92, 1.22) {};
+    \draw[draw=blue!75!black, thick, ->] (b1) -- (bt1);
+    \draw[draw=blue!75!black, thick, ->] (b2) -- (bt2);
+
+    % 2. Red (top-right, with single z)
+    \draw[draw=red!75!black, fill=red!8, thick] (6.3, 0.75) circle (0.38cm);
+    \fill[red!75!black] (6.3, 0.75) circle (1.6pt) node[above right=-1pt, text=black] {$z$};
+    \node[circle, fill=red!75!black, inner sep=1.7pt] (r1) at (0.35, 0.75) {};
+    \node[circle, fill=red!75!black, inner sep=1.7pt] (r2) at (0.7, 0.35) {};
+    \node[circle, fill=red!75!black, inner sep=1.6pt] (rt1) at (6.15, 0.88) {};
+    \node[circle, fill=red!75!black, inner sep=1.6pt] (rt2) at (6.42, 0.62) {};
+    \draw[draw=red!75!black, thick, ->] (r1) -- (rt1);
+    \draw[draw=red!75!black, thick, ->] (r2) -- (rt2);
+
+    % 3. Teal (middle-left)
+    \draw[draw=teal!80!black, fill=teal!8, thick] (4.6, 0.0) circle (0.38cm);
+    \node[circle, fill=teal!80!black, inner sep=1.7pt] (g1) at (-0.95, 0.0) {};
+    \node[circle, fill=teal!80!black, inner sep=1.6pt] (gt1) at (4.6, 0.0) {};
+    \draw[draw=teal!80!black, thick, ->] (g1) -- (gt1);
+
+    % 4. Purple (bottom-right)
+    \draw[draw=purple!70!blue, fill=purple!8, thick] (6.2, -0.75) circle (0.38cm);
+    \fill[purple!70!blue] (6.2, -0.75) circle (1.6pt);
+    \node[circle, fill=purple!70!blue, inner sep=1.7pt] (p1) at (0.65, -0.45) {};
+    \node[circle, fill=purple!70!blue, inner sep=1.6pt] (pt1) at (6.32, -0.65) {};
+    \draw[draw=purple!70!blue, thick, ->] (p1) -- (pt1);
+
+    % 5. Orange (bottom-left)
+    \draw[draw=orange!85!black, fill=orange!8, thick] (4.85, -1.35) circle (0.38cm);
+    \fill[orange!85!black] (4.85, -1.35) circle (1.6pt);
+    \node[circle, fill=orange!85!black, inner sep=1.7pt] (o1) at (-0.8, -0.75) {};
+    \node[circle, fill=orange!85!black, inner sep=1.7pt] (o2) at (-0.35, -1.1) {};
+    \node[circle, fill=orange!85!black, inner sep=1.6pt] (ot1) at (4.95, -1.22) {};
+    \node[circle, fill=orange!85!black, inner sep=1.6pt] (ot2) at (4.72, -1.48) {};
+    \draw[draw=orange!85!black, thick, ->] (o1) -- (ot1);
+    \draw[draw=orange!85!black, thick, ->] (o2) -- (ot2);
+\end{tikzpicture}
+\caption{Semi-discrete OT coupling. Each noise sample $x_0 \in V_i$ is assigned to its corresponding data centre $z^{(i)}$ and paired with a perturbed target $x_1 \sim \mathcal{N}(z^{(i)}, \sigma_{\min}^2 I_n)$, preventing crossings across distinct targets.}
+\label{fig:semidiscrete_coupling}
 \end{figure}
 
 During training, we sample $x_0 \sim p_0$, identify its cell $V_i$, and draw $x_1 = z^{(i)} + \sigma_{\min}\epsilon$ with $\epsilon \sim \mathcal{N}(0, I_n)$ 
@@ -61,7 +125,65 @@ These are different ways to couple noise with data, each one with its own pros a
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\columnwidth]{sections/images/MiniBatch.png}
+\begin{tikzpicture}[
+    >=Stealth,
+    scale=0.85,
+    every node/.style={font=\small},
+    source/.style={draw=gray!70, fill=gray!8, thick},
+    target/.style={draw=gray!50, fill=gray!5, dashed, thick},
+    pt/.style={circle, fill=black!85, inner sep=1.8pt},
+    tgtpt/.style={circle, fill=teal!80!black, inner sep=1.6pt},
+    normal/.style={draw=teal!80!black, fill=teal!8, thick},
+    ray/.style={draw=teal!80!black, thick, ->}
+]
+    % Source distribution
+    \draw[source] (0,0) circle (1.55cm);
+    
+    % Target distribution
+    \draw[target] (5.5,0) circle (2.1cm);
+
+    % Target Gaussians
+    \draw[normal] (4.7, 1.35) circle (0.38cm);
+    \fill[black] (4.7, 1.35) circle (1.7pt);
+
+    \draw[normal] (6.3, 0.85) circle (0.38cm);
+    \fill[black] (6.3, 0.85) circle (1.7pt) node[above right=-1pt] {$z$};
+
+    \draw[normal] (4.65, 0.15) circle (0.38cm);
+    \fill[black] (4.65, 0.15) circle (1.7pt);
+
+    \draw[normal] (6.3, -0.35) circle (0.38cm);
+    \fill[black] (6.3, -0.35) circle (1.7pt);
+
+    \draw[normal] (4.7, -0.95) circle (0.38cm);
+    \fill[black] (4.7, -0.95) circle (1.7pt);
+
+    \draw[normal] (6.2, -1.35) circle (0.38cm);
+    \fill[black] (6.2, -1.35) circle (1.7pt);
+
+    % Source points
+    \node[pt] (x1) at (-0.5, 0.85) {};
+    \node[pt] (x2) at (0.15, 0.65) {};
+    \node[pt] (x3) at (-0.6, 0.25) {};
+    \node[pt] (x4) at (0.1, 0.05) {};
+    \node[pt] (x5) at (-0.5, -0.55) {};
+    \node[pt] (x6) at (0.6, -1.0) {};
+
+    % Perturbed target samples & non-crossing arrows
+    \node[tgtpt] (y1) at (4.62, 1.28) {};
+    \node[tgtpt] (y2) at (6.20, 0.78) {};
+    \node[tgtpt] (y3) at (4.65, 0.10) {};
+    \node[tgtpt] (y4) at (6.18, -0.30) {};
+    \node[tgtpt] (y5) at (4.62, -0.88) {};
+    \node[tgtpt] (y6) at (6.12, -1.28) {};
+
+    \draw[ray] (x1) -- (y1);
+    \draw[ray] (x2) -- (y2);
+    \draw[ray] (x3) -- (y3);
+    \draw[ray] (x4) -- (y4);
+    \draw[ray] (x5) -- (y5);
+    \draw[ray] (x6) -- (y6);
+\end{tikzpicture}
 \caption{Mini-batch OT coupling ($B=6$). Noise samples $x_0^{(1)}, \dots, x_0^{(6)} \sim \mathcal{N}(0, I_n)$ and random data samples $z^{(1)}, \dots, z^{(6)} \sim q$ are drawn independently in a batch.}
 \label{fig:minibatch_ot_coupling}
 \end{figure}
@@ -207,7 +329,7 @@ Changing the source distribution is possible when the context requires it, altho
 
 \subsection{Data on non-Euclidean domains}
 \label{sec:manifolds}
-Generative models have made great advances in fitting data distributions in Euclidean spaces, but there are still challenges related to dealing with data residing in non-Euclidean spaces, specifically on general manifolds. Throughout this report we have assumed that data live in $\mathbb{R}^n$.
+Generative models have made great advances in fitting data distributions in Euclidean spaces, but there are still challenges related to dealing with data which live in non-Euclidean spaces, specifically on general manifolds. Throughout this report we have assumed that data live in $\mathbb{R}^n$.
 
 This is a limitation, since in many applications data live on non-Euclidean domains (spheres, tori, geospatial data), and models must be adapted to these spaces. The standard extension of Flow Matching to this setting is Riemannian Flow Matching (RFM)~\cite{chen2024riemannian}, which we briefly describe.
 
