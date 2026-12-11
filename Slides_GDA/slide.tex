@@ -142,7 +142,7 @@
             \draw[rayred] (x3) -- (4.07, -1.38);
         \end{tikzpicture}%
         }
-        {\tiny Conditional injectivty but marginal crossings}
+        {\tiny Conditional injectivity but marginal crossings}
 
         \vspace{0.85cm}
 
@@ -172,6 +172,7 @@
             \[
                 p_t(\cdot \mid z) = \mathcal{N}\Big(tz, \; \big(1 - (1 - \sigma_{\min})t\big)^2 I_n\Big)
             \]
+            \item \textbf{Target velocity field}: $u_t(y \mid z) = \frac{z - (1 - \sigma_{\min})y}{1 - (1 - \sigma_{\min})t}$, so we regress $v_\theta(t,\phi_t(x_0 \mid z))$ onto $z - (1 - \sigma_{\min})x_0$.
         \end{itemize}
     \end{column}
 
@@ -190,10 +191,12 @@
 \end{columns}
 \end{frame}
 
-\section{Limitations and ampliations}
+\section{Limitations and extensions}
 
 \begin{frame}{Coupling data and noise}
-\begin{columns}[T]
+    {\scriptsize A coupling $\pi(x_0,x_1)$ pairs noise with data $\Rightarrow$ the regressed field averages over the paired trajectories $\Rightarrow$ a good coupling gives straighter paths and faster inference (fewer NFEs).\par}
+    \vspace{0.2cm}
+    \begin{columns}[T]
     % --- 1. Independent Coupling ---
     \begin{column}{0.32\textwidth}
         \centering
@@ -391,7 +394,7 @@
 \end{columns}
 \end{frame}
 
-\begin{frame}{Coupling Strategies: Comparison}
+\begin{frame}{Coupling Strategies}
 \centering
 \tiny
 \renewcommand{\arraystretch}{1.25}
@@ -439,7 +442,7 @@
 \end{frame}
 
 
-\begin{frame}{Non-euclidean data}
+\begin{frame}{Non-Euclidean data}
 \begin{columns}[T]
     % --- Columna izquierda: texto y ecuaciones ---
     \begin{column}{0.58\textwidth}
