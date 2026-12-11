@@ -402,31 +402,31 @@
     \textbf{\color{deepgreen}Positive} &
     \begin{itemize}\setlength{\itemsep}{1pt}\setlength{\leftmargini}{0.9em}
         \item Eventually accurate ($\sim$50 NFEs)
-        \item Very fast training (no OT cost)
+        \item Very fast training 
     \end{itemize} &
     \begin{itemize}\setlength{\itemsep}{1pt}\setlength{\leftmargini}{0.9em}
-        \item Optimal assignment \& no marginal crossings
+        \item No marginal crossings
         \item Straight trajectories
-        \item Fast generation (quality at 2 NFEs)
+        \item Fast quality generation (2 NFEs)
     \end{itemize} &
     \begin{itemize}\setlength{\itemsep}{1pt}\setlength{\leftmargini}{0.9em}
         \item Straight trajectories
-        \item Much faster \& cheaper than semi-discrete
-        \item Fast inference ($\text{NFE} = 2$)
+        \item Much faster than semi-discrete
+        \item Fast quality generation ($\text{NFE} = 2$)
     \end{itemize} \\
     \midrule
     \textbf{\color{deepred}Negative} &
     \begin{itemize}\setlength{\itemsep}{1pt}\setlength{\leftmargini}{0.9em}
-        \item Ignores geometry between noise \& data
+        \item Ignores geometry between noise and data
         \item Curved trajectories (marginal crossings)
     \end{itemize} &
     \begin{itemize}\setlength{\itemsep}{1pt}\setlength{\leftmargini}{0.9em}
         \item Very slow (precomputing Laguerre cells)
         \item Discontinuities at cell boundaries
-        \item Unbalanced cell weights (sampling bias)
+        \item Unbalanced cell weights (over/under sampling)
     \end{itemize} &
     \begin{itemize}\setlength{\itemsep}{1pt}\setlength{\leftmargini}{0.9em}
-        \item May still induce local crossings within batches
+        \item {Local crossings} within batches
     \end{itemize} \\
     \bottomrule
 \end{tabular}
