@@ -20,3 +20,14 @@ results/
 *.bcf
 report/build/
 report/main.pdf
+Slides_GDA/build/slide.pdf
+Slides_GDA/build/slide.aux
+Slides_GDA/build/slide.fdb_latexmk
+Slides_GDA/build/slide.fls
+Slides_GDA/build/slide.log
+Slides_GDA/build/slide.nav
+Slides_GDA/build/slide.out
+Slides_GDA/build/slide.snm
+Slides_GDA/build/slide.toc
+Slides_GDA/build/slide.synctex.gz
+

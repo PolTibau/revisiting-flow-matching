@@ -1,11 +1,11 @@
 \documentclass{beamer}
-\usepackage{hyperref}
 \usepackage[T1]{fontenc}
 \usepackage{tikz}
+\usetikzlibrary{arrows.meta}
 
 % other packages
-\usepackage{latexsym,amsmath,xcolor,multicol,booktabs,calligra}
-\usepackage{graphicx,pstricks,listings,stackengine}
+\usepackage{latexsym,amsmath,amssymb,xcolor,multicol,booktabs,calligra}
+\usepackage{graphicx,listings,stackengine}
 
 \author{Marc Herrero Lázaro, Sergio Martínez Olivera, Pol Tibau Rubau}
 \title{Flow Matching for Generative Modelling}
@@ -25,7 +25,7 @@
 \lstset{
     basicstyle=\ttfamily\small,
     keywordstyle=\bfseries\color{deepblue},
-    emphstyle=\ttfamily\color{deepred},    % Custom highlighting style
+    emphstyle=\ttfamily\color{deepred},
     stringstyle=\color{deepgreen},
     numbers=left,
     numberstyle=\small\color{halfgray},
@@ -33,68 +33,446 @@
     frame=shadowbox,
 }
 
-
 \begin{document}
 
 \begin{frame}
     \titlepage
     \vspace{-0.8cm}
     \begin{center}
-        \includegraphics[height=4.0cm]{pic/logo_mva_935x701.jpg}%
+        \includegraphics[height=3.4cm]{pic/logo_mva_935x701.jpg}%
         \hspace{0.5cm}
     \end{center}
 \end{frame}
+
 \begin{frame}
     \tableofcontents[sectionstyle=show,subsectionstyle=show/shaded/hide,subsubsectionstyle=show/shaded/hide]
 \end{frame}
 
-
 \section{Context and motivation}
 \begin{frame}{The generation problem and previous approaches}
-
-        
 \end{frame}
 
 \begin{frame}{Why flow matching?}
-
-        
 \end{frame}
-
 
 \section{Paper explanation}
 
-
 \begin{frame}{From FM to CFM}
-    
 \end{frame}
 
+\begin{frame}{Constructing the CFM target}
+\begin{columns}[T]
+    % --- Columna izquierda: texto y ecuaciones ---
+    \begin{column}{0.58\textwidth}
+        \scriptsize
+        \setlength{\abovedisplayskip}{3pt}
+        \setlength{\belowdisplayskip}{3pt}
+        \begin{itemize}
+            \item \textbf{Conditional OT flow}:
+            \[
+                \phi_t(x_0 \mid z) = (1 - t) x_0 + t T(x_0 \mid z)
+            \]
+            $\implies$ deterministic and injective trajectories.
+            \item \textbf{Conditional vector field:}
+            \[
+                u_t(x \mid z) = T(x_0 \mid z) - x_0, \quad x_0 = \phi_t^{-1}(x \mid z)
+            \]
+            \item \textbf{CFM objective:}
+            \begin{align*}
+                \mathcal{L}_{\mathrm{CFM}}(\theta) &= \mathbb{E}_{\substack{t \mbox{\tiny$\sim$} \mathcal{U}(0,1),\\ z \mbox{\tiny$\sim$} q,\; x_0 \mbox{\tiny$\sim$} p_0}}\!\Big[\big\|v_\theta(t, \phi_t(x_0 \mid z)) \\[-4pt]
+                &\qquad\qquad\qquad\quad - u_t(\phi_t(x_0 \mid z) \mid z)\big\|^2\Big]
+            \end{align*}
+            \item The optimal \textbf{marginal field} is:
+            \[
+                u_t(x) = \mathbb{E}_{Z \mbox{\tiny$\sim$} q,\; X_0 \mbox{\tiny$\sim$} p_0}\big[T(X_0 \mid Z) - X_0 \;\big|\; \phi_t(X_0 \mid Z) = x\big]
+            \]
+            \item Avoids \emph{conditional} crossings, but not \emph{marginal} paths between different $z$! We tackle this problem in the limitations.
+        \end{itemize}
+    \end{column}
 
-\begin{frame}
-    
+    % --- Columna derecha: diagrama superior + cruce marginal abajo ---
+    \begin{column}{0.40\textwidth}
+        \centering
+        \vspace{0.25cm}
+        \resizebox{0.92\linewidth}{!}{%
+        \begin{tikzpicture}[
+            >=Stealth,
+            every node/.style={font=\small},
+            source/.style={draw=gray!70, fill=gray!8, thick},
+            target/.style={draw=gray!50, fill=gray!5, dashed, thick},
+            pt/.style={circle, fill=black!85, inner sep=1.8pt},
+            rayblue/.style={draw=blue!75!black, thick, ->},
+            rayteal/.style={draw=teal!80!black, thick, ->},
+            rayred/.style={draw=red!75!black, thick, ->}
+        ]
+            % Source distribution
+            \draw[source] (0,0) circle (1.55cm);
+            
+            % Target distribution
+            \draw[target] (4.8,0) circle (2.05cm);
+
+            % Target Gaussians
+            \draw[draw=blue!75!black, fill=blue!8, thick] (4.15, 1.15) circle (0.40cm);
+            \fill[black] (4.15, 1.15) circle (1.8pt);
+
+            \draw[draw=teal!80!black, fill=teal!8, thick] (5.55, 0.0) circle (0.40cm);
+            \fill[black] (5.55, 0.0) circle (1.8pt);
+
+            \draw[draw=red!75!black, fill=red!8, thick] (4.15, -1.15) circle (0.40cm);
+            \fill[black] (4.15, -1.15) circle (1.8pt);
+
+            % Source points
+            \node[pt] (x1) at (0.1, 0.85) {};
+            \node[pt] (x2) at (-0.8, 0.0) {};
+            \node[pt] (x3) at (0.1, -0.85) {};
+
+            % Blue rays
+            \draw[rayblue] (x1) -- (4.07, 1.38);
+            \draw[rayblue] (x2) -- (3.85, 1.15);
+            \draw[rayblue] (x3) -- (4.07, 0.90);
+
+            % Teal rays
+            \draw[rayteal] (x1) -- (5.47, 0.25);
+            \draw[rayteal] (x2) -- (5.23, 0.0);
+            \draw[rayteal] (x3) -- (5.47, -0.25);
+
+            % Red rays
+            \draw[rayred] (x1) -- (4.07, -0.90);
+            \draw[rayred] (x2) -- (3.85, -1.15);
+            \draw[rayred] (x3) -- (4.07, -1.38);
+        \end{tikzpicture}%
+        }
+        {\tiny Conditional injectivty but marginal crossings}
+
+        \vspace{0.85cm}
+
+        \includegraphics[width=0.88\linewidth]{pic/MarginalCrossing.png}\\[-3pt]
+        {\tiny Averaged marginal velocity field}
+    \end{column}
+\end{columns}
 \end{frame}
 
+\begin{frame}{Gaussian distributions}
+\begin{columns}[T]
+    % --- Columna izquierda: ecuaciones ---
+    \begin{column}{0.57\textwidth}
+        \scriptsize
+        \setlength{\abovedisplayskip}{3pt}
+        \setlength{\belowdisplayskip}{3pt}
+        \vspace{0.5cm} % <-- Ajusta este valor (ej. 0.4cm, 0.7cm)
+        \begin{itemize}
+            \item \textbf{Our approach:} fix the flow $\phi_t$ first, then derive the probability path via push-forward $p_t = [\phi_t]_* p_0$.
+            \item Set $p_0 = \mathcal{N}(0, I_n)$ and $p_1(\cdot \mid z) = \mathcal{N}(z, \sigma_{\min}^2 I_n)$.
+            \item \textbf{OT map and conditional flow:}
+            \begin{align*}
+                T(x_0 \mid z) &= z + \sigma_{\min} x_0 \\
+                \phi_t(x_0 \mid z) &= \big(1 - (1 - \sigma_{\min})t\big)x_0 + tz
+            \end{align*}
+            \item \textbf{Gaussian probability path:}
+            \[
+                p_t(\cdot \mid z) = \mathcal{N}\Big(tz, \; \big(1 - (1 - \sigma_{\min})t\big)^2 I_n\Big)
+            \]
+        \end{itemize}
+    \end{column}
 
+    % --- Columna derecha: dos imágenes apiladas ---
+    \begin{column}{0.41\textwidth}
+        \centering
+        \vspace{-0.25cm}
+        \includegraphics[width=0.88\linewidth]{pic/OTGaussiansSlides.png}\\[-3pt]
+        {\tiny Brenier map between two Gaussians.}
 
-\begin{frame}{Consrtucting the CFM target}
-    
+        \vspace{0.15cm}
+
+        \includegraphics[width=0.88\linewidth]{pic/VEXPLODING.jpeg}\\[-3pt]
+        {\tiny Variance Exploding approach (Diffusion models).}
+    \end{column}
+\end{columns}
 \end{frame}
 
 \section{Limitations and ampliations}
 
 \begin{frame}{Coupling data and noise}
-    
+\begin{columns}[T]
+    % --- 1. Independent Coupling ---
+    \begin{column}{0.32\textwidth}
+        \centering
+        \resizebox{\linewidth}{!}{%
+        \begin{tikzpicture}[
+            >=Stealth,
+            every node/.style={font=\small},
+            source/.style={draw=gray!70, fill=gray!8, thick},
+            target/.style={draw=gray!50, fill=gray!5, dashed, thick},
+            pt/.style={circle, fill=black!85, inner sep=1.8pt},
+            rayblue/.style={draw=blue!75!black, thick, ->},
+            rayteal/.style={draw=teal!80!black, thick, ->},
+            rayred/.style={draw=red!75!black, thick, ->}
+        ]
+            % Source distribution
+            \draw[source] (0,0) circle (1.55cm);
+            
+            % Target distribution
+            \draw[target] (5.5,0) circle (2.1cm);
+
+            % Target Gaussians
+            \draw[draw=blue!75!black, fill=blue!8, thick] (4.8, 1.2) circle (0.42cm);
+            \fill[black] (4.8, 1.2) circle (1.8pt) node[above right=-1pt] {$z$};
+
+            \draw[draw=teal!80!black, fill=teal!8, thick] (6.3, 0.0) circle (0.42cm);
+            \fill[black] (6.3, 0.0) circle (1.8pt);
+
+            \draw[draw=red!75!black, fill=red!8, thick] (4.8, -1.2) circle (0.42cm);
+            \fill[black] (4.8, -1.2) circle (1.8pt);
+
+            % Source points
+            \node[pt] (x1) at (0.1, 0.9) {};
+            \node[pt] (x2) at (-0.85, 0.0) {};
+            \node[pt] (x3) at (0.1, -0.9) {};
+
+            % Blue rays (top target)
+            \draw[rayblue] (x1) -- (4.72, 1.45);
+            \draw[rayblue] (x2) -- (4.48, 1.20);
+            \draw[rayblue] (x3) -- (4.72, 0.92);
+
+            % Teal rays (middle target)
+            \draw[rayteal] (x1) -- (6.22, 0.28);
+            \draw[rayteal] (x2) -- (5.96, 0.0);
+            \draw[rayteal] (x3) -- (6.22, -0.28);
+
+            % Red rays (bottom target)
+            \draw[rayred] (x1) -- (4.72, -0.92);
+            \draw[rayred] (x2) -- (4.48, -1.20);
+            \draw[rayred] (x3) -- (4.72, -1.45);
+        \end{tikzpicture}%
+        }\\[6pt]
+        {\scriptsize \textbf{Independent Coupling}}\\[2pt]
+        {\tiny $\pi = p_0 \otimes q$ + conditional OT}
+    \end{column}
+
+    % --- 2. Semi-discrete OT ---
+    \begin{column}{0.32\textwidth}
+        \centering
+        \resizebox{\linewidth}{!}{%
+        \begin{tikzpicture}[
+            >=Stealth,
+            every node/.style={font=\small},
+            source/.style={draw=gray!70, fill=gray!8, thick},
+            target/.style={draw=gray!50, fill=gray!5, dashed, thick},
+            cell/.style={draw=gray!70, dashed, thick}
+        ]
+            % Source distribution
+            \draw[source] (0,0) circle (1.55cm);
+
+            % Laguerre partition lines
+            \coordinate (O) at (-0.1, 0.15);
+            \draw[cell] (O) -- (80:1.55cm);
+            \draw[cell] (O) -- (155:1.55cm);
+            \draw[cell] (O) -- (205:1.55cm);
+            \draw[cell] (O) -- (275:1.55cm);
+            \draw[cell] (O) -- (-5:1.55cm);
+
+            % Target distribution
+            \draw[target] (5.5,0) circle (2.1cm);
+
+            % 1. Blue (top-left)
+            \draw[draw=blue!75!black, fill=blue!8, thick] (4.8, 1.35) circle (0.38cm);
+            \fill[blue!75!black] (4.8, 1.35) circle (1.6pt);
+            \node[circle, fill=blue!75!black, inner sep=1.7pt] (b1) at (-0.3, 1.05) {};
+            \node[circle, fill=blue!75!black, inner sep=1.7pt] (b2) at (-0.8, 0.65) {};
+            \node[circle, fill=blue!75!black, inner sep=1.6pt] (bt1) at (4.65, 1.45) {};
+            \node[circle, fill=blue!75!black, inner sep=1.6pt] (bt2) at (4.92, 1.22) {};
+            \draw[draw=blue!75!black, thick, ->] (b1) -- (bt1);
+            \draw[draw=blue!75!black, thick, ->] (b2) -- (bt2);
+
+            % 2. Red (top-right, with single z)
+            \draw[draw=red!75!black, fill=red!8, thick] (6.3, 0.75) circle (0.38cm);
+            \fill[red!75!black] (6.3, 0.75) circle (1.6pt) node[above right=-1pt, text=black] {$z$};
+            \node[circle, fill=red!75!black, inner sep=1.7pt] (r1) at (0.35, 0.75) {};
+            \node[circle, fill=red!75!black, inner sep=1.7pt] (r2) at (0.7, 0.35) {};
+            \node[circle, fill=red!75!black, inner sep=1.6pt] (rt1) at (6.15, 0.88) {};
+            \node[circle, fill=red!75!black, inner sep=1.6pt] (rt2) at (6.42, 0.62) {};
+            \draw[draw=red!75!black, thick, ->] (r1) -- (rt1);
+            \draw[draw=red!75!black, thick, ->] (r2) -- (rt2);
+
+            % 3. Teal (middle-left)
+            \draw[draw=teal!80!black, fill=teal!8, thick] (4.6, 0.0) circle (0.38cm);
+            \node[circle, fill=teal!80!black, inner sep=1.7pt] (g1) at (-0.95, 0.0) {};
+            \node[circle, fill=teal!80!black, inner sep=1.6pt] (gt1) at (4.6, 0.0) {};
+            \draw[draw=teal!80!black, thick, ->] (g1) -- (gt1);
+
+            % 4. Purple (bottom-right)
+            \draw[draw=purple!70!blue, fill=purple!8, thick] (6.2, -0.75) circle (0.38cm);
+            \fill[purple!70!blue] (6.2, -0.75) circle (1.6pt);
+            \node[circle, fill=purple!70!blue, inner sep=1.7pt] (p1) at (0.65, -0.45) {};
+            \node[circle, fill=purple!70!blue, inner sep=1.6pt] (pt1) at (6.32, -0.65) {};
+            \draw[draw=purple!70!blue, thick, ->] (p1) -- (pt1);
+
+            % 5. Orange (bottom-left)
+            \draw[draw=orange!85!black, fill=orange!8, thick] (4.85, -1.35) circle (0.38cm);
+            \fill[orange!85!black] (4.85, -1.35) circle (1.6pt);
+            \node[circle, fill=orange!85!black, inner sep=1.7pt] (o1) at (-0.8, -0.75) {};
+            \node[circle, fill=orange!85!black, inner sep=1.7pt] (o2) at (-0.35, -1.1) {};
+            \node[circle, fill=orange!85!black, inner sep=1.6pt] (ot1) at (4.95, -1.22) {};
+            \node[circle, fill=orange!85!black, inner sep=1.6pt] (ot2) at (4.72, -1.48) {};
+            \draw[draw=orange!85!black, thick, ->] (o1) -- (ot1);
+            \draw[draw=orange!85!black, thick, ->] (o2) -- (ot2);
+        \end{tikzpicture}%
+        }\\[6pt]
+        {\scriptsize \textbf{Semi-discrete OT}}\\[2pt]
+        {\tiny Laguerre cells via Kantorovich semi-discrete duals}
+    \end{column}
+
+    % --- 3. Mini-batch OT ---
+    \begin{column}{0.32\textwidth}
+        \centering
+        \resizebox{\linewidth}{!}{%
+        \begin{tikzpicture}[
+            >=Stealth,
+            every node/.style={font=\small},
+            source/.style={draw=gray!70, fill=gray!8, thick},
+            target/.style={draw=gray!50, fill=gray!5, dashed, thick},
+            pt/.style={circle, fill=black!85, inner sep=1.8pt},
+            tgtpt/.style={circle, fill=teal!80!black, inner sep=1.6pt},
+            normal/.style={draw=teal!80!black, fill=teal!8, thick},
+            ray/.style={draw=teal!80!black, thick, ->}
+        ]
+            % Source distribution
+            \draw[source] (0,0) circle (1.55cm);
+            
+            % Target distribution
+            \draw[target] (5.5,0) circle (2.1cm);
+
+            % Target Gaussians
+            \draw[normal] (4.7, 1.35) circle (0.38cm);
+            \fill[black] (4.7, 1.35) circle (1.7pt);
+
+            \draw[normal] (6.3, 0.85) circle (0.38cm);
+            \fill[black] (6.3, 0.85) circle (1.7pt) node[above right=-1pt] {$z$};
+
+            \draw[normal] (4.65, 0.15) circle (0.38cm);
+            \fill[black] (4.65, 0.15) circle (1.7pt);
+
+            \draw[normal] (6.3, -0.35) circle (0.38cm);
+            \fill[black] (6.3, -0.35) circle (1.7pt);
+
+            \draw[normal] (4.7, -0.95) circle (0.38cm);
+            \fill[black] (4.7, -0.95) circle (1.7pt);
+
+            \draw[normal] (6.2, -1.35) circle (0.38cm);
+            \fill[black] (6.2, -1.35) circle (1.7pt);
+
+            % Source points
+            \node[pt] (x1) at (-0.5, 0.85) {};
+            \node[pt] (x2) at (0.15, 0.65) {};
+            \node[pt] (x3) at (-0.6, 0.25) {};
+            \node[pt] (x4) at (0.1, 0.05) {};
+            \node[pt] (x5) at (-0.5, -0.55) {};
+            \node[pt] (x6) at (0.6, -1.0) {};
+
+            % Perturbed target samples & non-crossing arrows
+            \node[tgtpt] (y1) at (4.62, 1.28) {};
+            \node[tgtpt] (y2) at (6.20, 0.78) {};
+            \node[tgtpt] (y3) at (4.65, 0.10) {};
+            \node[tgtpt] (y4) at (6.18, -0.30) {};
+            \node[tgtpt] (y5) at (4.62, -0.88) {};
+            \node[tgtpt] (y6) at (6.12, -1.28) {};
+
+            \draw[ray] (x1) -- (y1);
+            \draw[ray] (x2) -- (y2);
+            \draw[ray] (x3) -- (y3);
+            \draw[ray] (x4) -- (y4);
+            \draw[ray] (x5) -- (y5);
+            \draw[ray] (x6) -- (y6);
+        \end{tikzpicture}%
+        }\\[6pt]
+        {\scriptsize \textbf{Mini-batch OT}}\\[2pt]
+        {\tiny Batches $\{x_0^{(i)}, x_1^{(i)}\}_{i=1}^{B}$ ($B \ll N$) + discrete optimal assignment (Hungarian / Sinkhorn)}
+    \end{column}
+\end{columns}
 \end{frame}
 
+\begin{frame}{Coupling Strategies: Comparison}
+\centering
+\tiny
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{} p{0.11\textwidth} p{0.27\textwidth} p{0.27\textwidth} p{0.27\textwidth} @{}}
+    \toprule
+    & \textbf{Independent} & \textbf{Semi-discrete OT} & \textbf{Mini-batch OT} \\
+    \midrule
+    \textbf{\color{deepgreen}Positive} &
+    \begin{itemize}\setlength{\itemsep}{1pt}\setlength{\leftmargini}{0.9em}
+        \item Eventually accurate ($\sim$50 NFEs)
+        \item Very fast training (no OT cost)
+    \end{itemize} &
+    \begin{itemize}\setlength{\itemsep}{1pt}\setlength{\leftmargini}{0.9em}
+        \item Optimal assignment \& no marginal crossings
+        \item Straight trajectories
+        \item Fast generation (quality at 2 NFEs)
+    \end{itemize} &
+    \begin{itemize}\setlength{\itemsep}{1pt}\setlength{\leftmargini}{0.9em}
+        \item Straight trajectories
+        \item Much faster \& cheaper than semi-discrete
+        \item Fast inference ($\text{NFE} = 2$)
+    \end{itemize} \\
+    \midrule
+    \textbf{\color{deepred}Negative} &
+    \begin{itemize}\setlength{\itemsep}{1pt}\setlength{\leftmargini}{0.9em}
+        \item Ignores geometry between noise \& data
+        \item Curved trajectories (marginal crossings)
+    \end{itemize} &
+    \begin{itemize}\setlength{\itemsep}{1pt}\setlength{\leftmargini}{0.9em}
+        \item Very slow (precomputing Laguerre cells)
+        \item Discontinuities at cell boundaries
+        \item Unbalanced cell weights (sampling bias)
+    \end{itemize} &
+    \begin{itemize}\setlength{\itemsep}{1pt}\setlength{\leftmargini}{0.9em}
+        \item May still induce local crossings within batches
+    \end{itemize} \\
+    \bottomrule
+\end{tabular}
+
+\vspace{0.3cm}
+{\small\textbf{Overall, Mini-batch OT wins!}}
+\end{frame}
 
 \begin{frame}{Starting from elsewhere}
-    
 \end{frame}
 
 
 \begin{frame}{Non-euclidean data}
-    
+\begin{columns}[T]
+    % --- Columna izquierda: texto y ecuaciones ---
+    \begin{column}{0.58\textwidth}
+        \scriptsize
+        \setlength{\abovedisplayskip}{3pt}
+        \setlength{\belowdisplayskip}{3pt}
+        \begin{itemize}
+            \item Let $\mathcal{M}$ be a Riemannian manifold with metric $g$.
+            \item \textbf{Two changes:} $v_\theta(t,x)$ must output vectors in the tangent space $T_x \mathcal{M}$ + CFM loss measured with Riemannian norm $\|\cdot\|_g$.
+            \item \textbf{Main problem:} we cannot do linear interpolation! Which flow do we take?
+            \item Premetric $d$ + flow decreasing along the premetric:
+            \[
+                d\big(\phi_t(x_0\mid z),\, z\big) = \kappa(t)\, d(x_0, z)
+            \]
+            \item \textbf{Choose} $d = d_g$ (geodesic distance) $\implies \phi_t(x_0 \mid z)$ is the geodesic path!
+            \item $x_t = \phi_t(x_0\mid z) = \exp_{x_0}\!\big((1-\kappa(t))\,\log_{x_0}(z)\big)$
+            \item For $\kappa(t) = 1 - t$ in $\mathbb{R}^n$, we recover the linear interpolant!
+        \end{itemize}
+    \end{column}
 
-    
+    % --- Columna derecha: las dos imágenes apiladas más abajo ---
+    \begin{column}{0.40\textwidth}
+        \centering
+        \vspace{0.35cm}
+        \includegraphics[width=0.90\linewidth]{pic/manifoldPath.png}\\[-2pt]
+        {\tiny Geodesic interpolation on $\mathcal{M}$.}
+
+        \vspace{0.25cm}
+
+        \includegraphics[width=0.90\linewidth]{pic/PoincareDisk.png}\\[-2pt]
+        {\tiny Flow matching on the Poincaré disk.}
+    \end{column}
+\end{columns}
 \end{frame}
 
 \begin{frame}
