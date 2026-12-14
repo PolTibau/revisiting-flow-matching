@@ -79,7 +79,7 @@
     \centering
     {\footnotesize Goal: learn the velocity $u_t$ that carries the noise $p_0$ into the data $q$.}\\[1.5mm]
     $\mathcal{L}_{\mathrm{FM}} = \mathbb{E}_{t,\,x \sim p_t}\big\|v_\theta(t,x) - \textcolor{deepred}{u_t(x)}\big\|^2$
-    \qquad \textcolor{deepred}{$p_t$, $u_t$ unknown}
+    \qquad \textcolor{deepred}{which $p_t$, $u_t$?}
 
     \vspace{3mm}
     \setlength{\tabcolsep}{1pt}
@@ -145,7 +145,7 @@
     \end{tabular}
 
     \vspace{8mm}
-    \textbf{What about the path $p_t(\cdot \mid z)$ towards each data point?}
+    \textbf{Which Gaussian path $p_t(\cdot \mid z)$ should we choose?}
 \end{frame}
 
 \begin{frame}{Constructing the CFM target}
@@ -582,8 +582,6 @@
             \item tails no heavier than the data, so no sample escapes
         \end{itemize}
     \end{block}
-
-    {\scriptsize If the data themselves are heavy-tailed, a Gaussian source may be the wrong choice.}
 \end{frame}
 
 \begin{frame}{Non-Euclidean data}
