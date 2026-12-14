@@ -14,6 +14,7 @@
 \institute{MVA, Geometric Data Analysis}
 \date{\raisebox{2mm}[0pt][0pt]{03/12/2026}}
 \usepackage{NJUPT}
+\setbeamercolor{block body}{bg=njupt!12,fg=black}
 
 % defs
 \def\cmd#1{\texttt{\color{red}\footnotesize $\backslash$#1}}
@@ -72,7 +73,79 @@
 
 \section{Paper explanation}
 
-\begin{frame}{From FM to CFM}
+\begin{frame}{From FM to CFM: easy for one point, so average}
+    \setbeamerfont{block title}{size=\footnotesize}
+    \small
+    \centering
+    {\footnotesize Goal: learn the velocity $u_t$ that carries the noise $p_0$ into the data $q$.}\\[1.5mm]
+    $\mathcal{L}_{\mathrm{FM}} = \mathbb{E}_{t,\,x \sim p_t}\big\|v_\theta(t,x) - \textcolor{deepred}{u_t(x)}\big\|^2$
+    \qquad \textcolor{deepred}{$p_t$, $u_t$ unknown}
+
+    \vspace{3mm}
+    \setlength{\tabcolsep}{1pt}
+    \begin{tabular}{cc@{\hspace{2mm}}cc}
+        \multicolumn{2}{c}{\textbf{One data point $z$} \textcolor{deepgreen}{(known)}} &
+        \multicolumn{2}{c}{\textbf{All the data} (average)}\\
+        \multicolumn{2}{c}{\scriptsize Gaussian sliding to $z$, known velocity} &
+        \multicolumn{2}{c}{\scriptsize average over $z \sim q$}\\[0.5mm]
+        \includegraphics[width=0.24\textwidth]{pic/fm_path_cond.png} &
+        \includegraphics[width=0.24\textwidth]{pic/fm_field_cond.png} &
+        \includegraphics[width=0.24\textwidth]{pic/fm_path_marg.png} &
+        \includegraphics[width=0.24\textwidth]{pic/fm_field_marg.png}\\
+        {\scriptsize $p_t(x \mid z)$} & {\scriptsize $u_t(x \mid z)$} &
+        {\scriptsize $p_t(x)$} & {\scriptsize $u_t(x)$}
+    \end{tabular}\\[0.5mm]
+    {\tiny Figures from Lipman et al., \emph{Flow Matching Guide and Code}, 2024 (their $x_1$ is our $z$).}
+
+    \vspace{1.5mm}
+    \begin{block}{Theorem 1: the average velocity generates the average path}
+        \centering
+        $p_t(x) = \int p_t(x \mid z)\, q(z)\, dz$
+        \qquad
+        $u_t(x) = \mathbb{E}\big[\,u_t(x \mid z) \mid x\,\big]$\\[1mm]
+        {\footnotesize $\Rightarrow$ $u_t$ is the field we were looking for, built from known pieces}
+    \end{block}
+\end{frame}
+
+\begin{frame}{From FM to CFM: same gradient, but computable}
+    \setbeamerfont{block title}{size=\footnotesize}
+    \small
+    \centering
+    \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+            \centering
+            \textbf{Flow Matching}\\[2mm]
+            {\small$\mathcal{L}_{\mathrm{FM}} = \mathbb{E}\,\big\|v_\theta(t,x) - \textcolor{deepred}{u_t(x)}\big\|^2$}\\[2mm]
+            \textcolor{deepred}{average over unknown $q$}\\[1mm]
+            {\footnotesize $\Rightarrow$ cannot be computed}
+        \end{column}
+        \begin{column}{0.48\textwidth}
+            \centering
+            \textbf{Conditional Flow Matching}\\[2mm]
+            {\small$\mathcal{L}_{\mathrm{CFM}} = \mathbb{E}\,\big\|v_\theta(t,x) - \textcolor{deepgreen}{u_t(x \mid z)}\big\|^2$}\\[2mm]
+            \textcolor{deepgreen}{one random data point $z$}\\[1mm]
+            {\footnotesize noisy target, but right on average}
+        \end{column}
+    \end{columns}
+
+    \vspace{5mm}
+    \begin{block}{Theorem 2: the computable loss has the same gradient}
+        \centering
+        $\mathcal{L}_{\mathrm{CFM}} = \mathcal{L}_{\mathrm{FM}} + C
+        \quad\Rightarrow\quad
+        \nabla_\theta\mathcal{L}_{\mathrm{CFM}} = \nabla_\theta\mathcal{L}_{\mathrm{FM}}$\\[1mm]
+        {\footnotesize same idea as denoising score matching, but on velocities}
+    \end{block}
+
+    \vspace{1mm}
+    \footnotesize
+    \begin{tabular}{rl}
+        \textbf{Training:} & regress $v_\theta(t,x)$ on $u_t(x \mid z)$, $x \sim p_t(\cdot \mid z)$: no ODE\\[1mm]
+        \textbf{Generation:} & draw $x_0 \sim p_0$ and solve $\dot x = v_\theta(t,x)$ up to $t=1$
+    \end{tabular}
+
+    \vspace{8mm}
+    \textbf{What about the path $p_t(\cdot \mid z)$ towards each data point?}
 \end{frame}
 
 \begin{frame}{Constructing the CFM target}
@@ -448,7 +521,69 @@
 {\footnotesize\textbf{Overall, Mini-batch OT wins!}}
 \end{frame}
 
-\begin{frame}{Starting from elsewhere}
+\begin{frame}{Starting from elsewhere: must the source be Gaussian?}
+    \centering
+    {\footnotesize The paper starts from $p_0 = \mathcal{N}(0, I)$. Could any source work, even a Cauchy?}\\[1mm]
+    \includegraphics[width=0.92\textwidth,height=0.5\textheight,keepaspectratio]{pic/source_timeline.png}
+
+    \vspace{-3.5mm}
+    \begin{columns}[T]
+        \begin{column}{0.32\textwidth}
+            \centering\footnotesize
+            $t = 0$\\
+            \textbf{Source doesn't matter}\\[1mm]
+            $u_0(x) = \mathbb{E}[Z] - x$\\[0.5mm]
+            {\scriptsize same field for any source}
+        \end{column}
+        \begin{column}{0.32\textwidth}
+            \centering\footnotesize
+            $0 < t < 1$\\
+            \textbf{Tails shrink}\\[1mm]
+            by a factor $1-t$\\[0.5mm]
+            {\scriptsize but they never disappear}
+        \end{column}
+        \begin{column}{0.32\textwidth}
+            \centering\footnotesize
+            $t \to 1$\\
+            \textbf{\textcolor{deepred}{Network can't follow}}\\[1mm]
+            slope $\frac{1}{1-t} \to \infty$\\[0.5mm]
+            {\scriptsize the \textcolor{red}{red} sample never arrives}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+
+\begin{frame}{Starting from elsewhere: too heavy, and it breaks}
+    \setbeamerfont{block title}{size=\footnotesize}
+    \centering
+    {\footnotesize 2D bimodal data, same network for every source, heavier tails to the right.}\\[1mm]
+    \setlength{\tabcolsep}{1.5pt}
+    {\footnotesize
+    \begin{tabular}{rccccc}
+        & \textbf{Gaussian} & \textbf{Laplace} & $\boldsymbol{t_5}$ & $\boldsymbol{t_3}$ & \textbf{Cauchy}\\[0.5mm]
+        & \includegraphics[width=0.15\textwidth,trim=6 6 572.5 20,clip]{pic/sources_generated.pdf}
+        & \includegraphics[width=0.15\textwidth,trim=148 6 431.5 20,clip]{pic/sources_generated.pdf}
+        & \includegraphics[width=0.15\textwidth,trim=290 6 289.5 20,clip]{pic/sources_generated.pdf}
+        & \includegraphics[width=0.15\textwidth,trim=431 6 147.5 20,clip]{pic/sources_generated.pdf}
+        & \includegraphics[width=0.15\textwidth,trim=573 6 5.5 20,clip]{pic/sources_generated.pdf}\\[0.5mm]
+        Escaped & $0\%$ & $0\%$ & $0.01\%$ & $0.13\%$ & \textcolor{deepred}{$\mathbf{7\%}$}\\
+        Loss spikes & $1.3$ & $1.4$ & $1.4$ & $3.8$ & \textcolor{deepred}{$\mathbf{5\cdot 10^5}$}
+    \end{tabular}}
+
+    \vspace{1mm}
+    {\tiny Grey: data. Blue: generated. Dashed: $\|x\| = 4$. Loss spikes: max/median of the training loss.}
+
+    \vspace{1mm}
+    \begin{block}{A source should have}
+        \scriptsize
+        \begin{itemize}
+            \item $\mathbb{E}\|X_0\|^2 < \infty$, for a finite expected loss
+            \item $\mathbb{E}\|X_0\|^4 < \infty$, for a finite loss variance (no spikes)
+            \item tails no heavier than the data, so no sample escapes
+        \end{itemize}
+    \end{block}
+
+    {\scriptsize If the data themselves are heavy-tailed, a Gaussian source may be the wrong choice.}
 \end{frame}
 
 \begin{frame}{Non-Euclidean data}
