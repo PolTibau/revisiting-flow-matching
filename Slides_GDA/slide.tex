@@ -66,9 +66,58 @@
 
 \section{Context and motivation}
 \begin{frame}{The generation problem and previous approaches}
+    \small
+    \centering
+    \textbf{Goal:} Map simple noise $p_0$ to an unknown data distribution $q$.
+
+    \vspace{1.5mm}
+    \setlength{\tabcolsep}{3pt}
+    \begin{tabular}{@{}c@{\hspace{4pt}}c@{\hspace{4pt}}ccc@{}}
+        \raisebox{-0.5\height}{\includegraphics[width=0.12\textwidth]{pic/noise.png}} &
+        $\xrightarrow{\;p_0 \to q\;}$ &
+        \raisebox{-0.5\height}{\includegraphics[width=0.27\textwidth]{pic/imagenet_fm.png}} &
+        \raisebox{-0.5\height}{\includegraphics[height=3.3cm]{pic/gencast.png}} &
+        \raisebox{-0.5\height}{\includegraphics[width=0.27\textwidth]{pic/Spectrogram.png}} \\[1.65cm]
+        {\scriptsize Noise ($p_0$)} & &
+        {\scriptsize Images} &
+        {\scriptsize Weather (sphere)} &
+        {\scriptsize Audio} \\[-2pt]
+        & &
+        {\tiny Lipman et al.\ (2023)} &
+        {\tiny GenCast (Price et al., 2025)} &
+        {\tiny Wikipedia}
+    \end{tabular}
+
+    \vspace{2.5mm}
+    \footnotesize
+    \begin{columns}[T, onlytextwidth]
+        \begin{column}{0.48\textwidth}
+            \textbf{GANs:} fast \& sharp, but unstable, mode collapse, no likelihood.
+        \end{column}
+        \begin{column}{0.48\textwidth}
+            \textbf{VAEs:} stable \& good coverage, but approx.\ likelihood $\Rightarrow$ blurry.
+        \end{column}
+    \end{columns}
+
+    \vspace{1.5mm}
+    \setbeamerfont{block title}{size=\footnotesize}
+    \begin{block}{Motivation}
+        \centering\footnotesize
+        Directly learn an explicit transport $p_0 \to q$ with exact likelihoods.
+    \end{block}
 \end{frame}
 
-\begin{frame}{Why flow matching?}
+\begin{frame}{Genealogy of Flow Matching}
+    \centering
+    \includegraphics[width=\textwidth]{pic/figure1.png}
+
+    \vspace{4mm}
+    \setbeamerfont{block title}{size=\footnotesize}
+    \begin{block}{Why Flow Matching?}
+        \centering\footnotesize
+        General deterministic CNF + simulation-free velocity regression\\
+        $\Longrightarrow$ no SDEs, straight OT paths, faster sampling.
+    \end{block}
 \end{frame}
 
 \section{Paper explanation}
