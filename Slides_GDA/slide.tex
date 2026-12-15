@@ -210,7 +210,7 @@
         \]
         \item \textbf{CFM objective:}
         \[
-            \mathcal{L}_{\mathrm{CFM}}(\theta) = \mathbb{E}\big[\|v_\theta(t, \phi_t(x_0 \mid z)) - u_t(\phi_t(x_0 \mid z) \mid z)\|^2\big]
+            \mathcal{L}_{\mathrm{CFM}}(\theta) = \mathbb{E}\big[\|v_\theta(t, \phi_t(x_0 \mid z)) - (T(x_0 \mid z) - x_0)\|^2\big]
         \]
         \item Avoids \emph{conditional} crossings, but not \emph{marginal} paths between different $z$! We tackle this problem in the limitations.
     \end{itemize}
